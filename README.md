@@ -179,8 +179,14 @@ log JSON terstruktur ke stdout yang mencakup request ID buatan server, method,
 path tanpa query string, status, jumlah byte, dan durasi. Request ID juga
 tersedia di header respons `X-Request-ID`. Session Redis
 opsional menggunakan
-`session.driver=Redis`, `session.redis_addr`, `session.redis_password`, `session.redis_db`,
-dan `session.redis_prefix`. Nilai `session.driver = Memory` pada `.env` aktif
+```
+`session.driver=Redis`, 
+`session.redis_addr`, 
+`session.redis_password`,
+`session.redis_db`,
+`session.redis_prefix`. 
+```
+Nilai `session.driver = Memory` pada `.env` aktif
 tetap memakai backend memory.
 Untuk berbagi rate limit dan cooldown login antar-instance, atur
 `security.shared_state=Redis`; backend Memory tetap menjadi default. Store
