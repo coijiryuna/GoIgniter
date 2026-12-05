@@ -3,6 +3,7 @@ package config
 import (
 	controllers "goigniter/app/Controllers"
 	shield "goigniter/app/Shield"
+	documentation "goigniter/docs"
 	"goigniter/system"
 )
 
@@ -45,6 +46,10 @@ func RegisterRoutes(router *system.Router, appConfig Config) {
 	router.Get("/", func(base *system.BaseController) {
 		home.BaseController = *base
 		home.Index()
+	})
+
+	router.Get("/docs", func(base *system.BaseController) {
+		documentation.ServeIndex(base.Writer, base.Request)
 	})
 
 	router.Get("/users/:id", func(base *system.BaseController) {
