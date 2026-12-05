@@ -1,0 +1,138 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 336" width="680" height="336" id="m408e3e__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#m408e3e__root{--m-text:#1f1f1f;--m-line:#545454;--m-note-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#m408e3e__root.dark{--m-text:#e3e3e3;--m-line:#bfbfbf;--m-note-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#m408e3e__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#m408e3e__root .annotation-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}</style>
+  <style data-mercat-style="diagram">#m408e3e__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <g class="m-edge" id="m408e3e__edge__pt__a1__0" data-role="connector">
+      <line x1="19.25" y1="47" x2="36.25" y2="47" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a3__0" data-role="connector">
+      <line x1="53.25" y1="69" x2="70.25" y2="69" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a5__0" data-role="connector">
+      <line x1="53.25" y1="91" x2="70.25" y2="91" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a7__0" data-role="connector">
+      <line x1="53.25" y1="113" x2="70.25" y2="113" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a9__0" data-role="connector">
+      <line x1="53.25" y1="135" x2="70.25" y2="135" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a11__0" data-role="connector">
+      <line x1="19.25" y1="157" x2="36.25" y2="157" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a13__0" data-role="connector">
+      <line x1="53.25" y1="179" x2="70.25" y2="179" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a15__0" data-role="connector">
+      <line x1="53.25" y1="201" x2="70.25" y2="201" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a17__0" data-role="connector">
+      <line x1="53.25" y1="223" x2="70.25" y2="223" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a19__0" data-role="connector">
+      <line x1="19.25" y1="245" x2="36.25" y2="245" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a21__0" data-role="connector">
+      <line x1="19.25" y1="267" x2="36.25" y2="267" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a23__0" data-role="connector">
+      <line x1="19.25" y1="289" x2="36.25" y2="289" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__a25__0" data-role="connector">
+      <line x1="19.25" y1="311" x2="36.25" y2="311" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__pt__0" data-role="connector">
+      <line x1="19.25" y1="47" x2="19.25" y2="311" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__pt__1" data-role="connector">
+      <line x1="53.25" y1="69" x2="53.25" y2="135" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m408e3e__edge__pt__pt__2" data-role="connector">
+      <line x1="53.25" y1="179" x2="53.25" y2="223" class="m-path bus-line"/>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a0" data-role="annotation">
+      <text x="15" y="25" class="m-label t-label annotation-text" text-anchor="start">my-ci-go-framework/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a1" data-role="annotation">
+      <text x="49" y="47" class="m-label t-label annotation-text" text-anchor="start">app/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a2" data-role="annotation">
+      <text x="236" y="47" class="m-label t-label annotation-text" text-anchor="start"># Kode aplikasi milik pengguna framework</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a3" data-role="annotation">
+      <text x="83" y="69" class="m-label t-label annotation-text" text-anchor="start">Config/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a4" data-role="annotation">
+      <text x="236" y="69" class="m-label t-label annotation-text" text-anchor="start"># Pengaturan routing, database, dan aplikasi</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a5" data-role="annotation">
+      <text x="83" y="91" class="m-label t-label annotation-text" text-anchor="start">Controllers/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a6" data-role="annotation">
+      <text x="236" y="91" class="m-label t-label annotation-text" text-anchor="start"># Logika pengendali request (mirip CI Controller)</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a7" data-role="annotation">
+      <text x="83" y="113" class="m-label t-label annotation-text" text-anchor="start">Models/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a8" data-role="annotation">
+      <text x="236" y="113" class="m-label t-label annotation-text" text-anchor="start"># Struktur data dan interaksi database</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a9" data-role="annotation">
+      <text x="83" y="135" class="m-label t-label annotation-text" text-anchor="start">Views/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a10" data-role="annotation">
+      <text x="236" y="135" class="m-label t-label annotation-text" text-anchor="start"># File tampilan HTML (.html)</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a11" data-role="annotation">
+      <text x="49" y="157" class="m-label t-label annotation-text" text-anchor="start">system/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a12" data-role="annotation">
+      <text x="236" y="157" class="m-label t-label annotation-text" text-anchor="start"># Kode inti (core) framework buatan Anda</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a13" data-role="annotation">
+      <text x="83" y="179" class="m-label t-label annotation-text" text-anchor="start">router.go</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a14" data-role="annotation">
+      <text x="236" y="179" class="m-label t-label annotation-text" text-anchor="start"># Mesin pengatur rute URL</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a15" data-role="annotation">
+      <text x="83" y="201" class="m-label t-label annotation-text" text-anchor="start">controller.go</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a16" data-role="annotation">
+      <text x="236" y="201" class="m-label t-label annotation-text" text-anchor="start"># Base struct untuk fitur umum (render view, JSON, dll)</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a17" data-role="annotation">
+      <text x="83" y="223" class="m-label t-label annotation-text" text-anchor="start">database.go</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a18" data-role="annotation">
+      <text x="236" y="223" class="m-label t-label annotation-text" text-anchor="start"># Pembungkus koneksi database</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a19" data-role="annotation">
+      <text x="49" y="245" class="m-label t-label annotation-text" text-anchor="start">public/</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a20" data-role="annotation">
+      <text x="236" y="245" class="m-label t-label annotation-text" text-anchor="start"># Aset statis (CSS, JS, gambar)</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a21" data-role="annotation">
+      <text x="49" y="267" class="m-label t-label annotation-text" text-anchor="start">.env</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a22" data-role="annotation">
+      <text x="236" y="267" class="m-label t-label annotation-text" text-anchor="start"># File konfigurasi lingkungan (port, password DB)</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a23" data-role="annotation">
+      <text x="49" y="289" class="m-label t-label annotation-text" text-anchor="start">go.mod</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a24" data-role="annotation">
+      <text x="236" y="289" class="m-label t-label annotation-text" text-anchor="start"># Manajemen dependensi Go</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a25" data-role="annotation">
+      <text x="49" y="311" class="m-label t-label annotation-text" text-anchor="start">main.go</text>
+    </g>
+    <g class="m-node m-note" id="m408e3e__note__a26" data-role="annotation">
+      <text x="236" y="311" class="m-label t-label annotation-text" text-anchor="start"># Pintu masuk utama (pengganti public/index.php)</text>
+    </g>
+  </g>
+</svg>

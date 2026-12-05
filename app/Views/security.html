@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Account security</title>
+  </head>
+  <body>
+    <h1>Keamanan akun</h1>
+    {{if .Notice}}
+    <p role="status">{{.Notice}}</p>
+    {{end}} {{if .Error}}
+    <p role="alert">{{.Error}}</p>
+    {{end}}
+    <p>Status MFA: {{if .MFAActive}}aktif{{else}}tidak aktif{{end}}</p>
+    {{if .MFAConfigured}}
+    <h2>Authenticator (TOTP)</h2>
+    <form method="POST" action="/auth/mfa/enroll">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      {{if .MFAActive}}<label
+        >Kode authenticator saat ini
+        <input name="current_code" inputmode="numeric" required /></label
+      >{{end}}
+      <button type="submit">
+        {{if .MFAActive}}Ganti authenticator{{else}}Aktifkan MFA{{end}}
+      </button>
+    </form>
+    {{if .MFAActive}}
+    <form method="POST" action="/auth/mfa/disable">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <label
+        >Kode authenticator atau recovery <input name="code" required
+      /></label>
+      <button type="submit">Nonaktifkan MFA</button>
+    </form>
+    {{end}} {{else if .MFAActive}}
+    <p>
+      MFA masih aktif, tetapi pengelolaannya dinonaktifkan di konfigurasi.
+      Aktifkan kembali `auth.mfa_enabled` untuk mengelolanya.
+    </p>
+    {{else}}
+    <p>MFA belum diaktifkan oleh administrator.</p>
+    {{end}}
+    <p><a href="/profile">Kembali ke profil</a></p>
+  </body>
+</html>

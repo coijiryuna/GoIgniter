@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS auth_mfa_recovery_codes;
+DROP TABLE IF EXISTS auth_user_mfa;
+DROP TABLE IF EXISTS auth_access_tokens;
+DROP TABLE IF EXISTS auth_tokens;
+DROP TABLE IF EXISTS auth_identities;
+DROP TABLE IF EXISTS user_permissions;
+DROP TABLE IF EXISTS group_permissions;
+DROP TABLE IF EXISTS user_groups;
+DROP TABLE IF EXISTS permissions;
+DROP TABLE IF EXISTS groups;

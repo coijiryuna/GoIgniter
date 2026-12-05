@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Login</title>
+  </head>
+  <body>
+    <h1>Login</h1>
+    {{if .Notice}}
+    <p role="status">{{.Notice}}</p>
+    {{end}} {{if .Error}}
+    <p role="alert">{{.Error}}</p>
+    {{end}} {{if .MFAChallenge}}
+    <form method="POST" action="/auth/mfa/verify">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <input
+        name="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="Kode authenticator atau recovery"
+        required
+      />
+      <button type="submit">Verifikasi</button>
+    </form>
+    {{else}}
+    <form method="POST" action="/login">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <input
+        name="email"
+        type="email"
+        autocomplete="username"
+        placeholder="Email"
+        required
+      /><br />
+      <input
+        name="password"
+        type="password"
+        placeholder="Password"
+        required
+      /><br />
+      <button type="submit">Login</button>
+    </form>
+    {{if .GoogleOAuthEnabled}}
+    <p><a href="/auth/oauth/google">Login dengan Google</a></p>
+    {{end}} {{if .OIDCOAuthEnabled}}
+    <p><a href="/auth/oauth/oidc">Login dengan OIDC</a></p>
+    {{end}}
+    <form method="POST" action="/auth/forgot-password">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <input
+        name="email"
+        type="email"
+        placeholder="Email untuk reset password"
+        required
+      />
+      <button type="submit">Kirim link reset</button>
+    </form>
+    {{if .EmailVerification}}
+    <form method="POST" action="/auth/verification">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <input
+        name="email"
+        type="email"
+        placeholder="Email untuk verifikasi"
+        required
+      />
+      <button type="submit">Kirim ulang verifikasi</button>
+    </form>
+    {{end}} {{end}}
+    <p><a href="/register">Buat akun</a></p>
+  </body>
+</html>

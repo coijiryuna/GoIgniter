@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <head>
+    <title>MFA recovery codes</title>
+  </head>
+  <body>
+    <h1>MFA aktif</h1>
+    <p>
+      Simpan recovery codes ini di lokasi aman. Kode hanya ditampilkan sekali.
+    </p>
+    <ul>
+      {{range .Codes}}
+      <li><code>{{.}}</code></li>
+      {{end}}
+    </ul>
+    <p><a href="/account/security">Selesai</a></p>
+  </body>
+</html>

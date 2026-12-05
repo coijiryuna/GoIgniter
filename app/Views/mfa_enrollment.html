@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Set up MFA</title>
+  </head>
+  <body>
+    <h1>Setup authenticator</h1>
+    <p>
+      Tambahkan key ini di aplikasi authenticator, lalu masukkan kode enam digit
+      untuk mengonfirmasi.
+    </p>
+    <p>Secret: <code>{{.Secret}}</code></p>
+    <p>Provisioning URI: <code>{{.OTPURL}}</code></p>
+    <form method="POST" action="/auth/mfa/confirm">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+      <input
+        name="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="Kode enam digit"
+        required
+      />
+      <button type="submit">Konfirmasi MFA</button>
+    </form>
+    <p><a href="/account/security">Batal</a></p>
+  </body>
+</html>
