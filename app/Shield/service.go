@@ -307,7 +307,10 @@ func (service *Service) ResetPassword(token, password string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Table("users").Update(userID, "id", map[string]any{"password": string(hash)}); err != nil {
+		if _, err := tx.Table("users").Update(userID, "id", map[string]any{
+			"password":   string(hash),
+			"updated_at": time.Now(),
+		}); err != nil {
 			return err
 		}
 		rows, err := tx.Table("users").Where("id", userID).Limit(1).Get()

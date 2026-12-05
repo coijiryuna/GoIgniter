@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "image/jpeg"
 	_ "image/png"
@@ -101,6 +102,7 @@ func (p *ProfileController) UpdateAvatar() {
 
 	affected, err := db.Table("users").Update(userID, "id", map[string]any{
 		"avatar_filename": filename,
+		"updated_at":      time.Now(),
 	})
 	if err != nil {
 		if cleanupErr := storage.Delete(filename); cleanupErr != nil && !errors.Is(cleanupErr, os.ErrNotExist) {

@@ -75,6 +75,15 @@ Seeder SQL disimpan di `database/seeders/`. `db:seed` menjalankan semua file
 Seeder tidak dicatat sebagai sudah berjalan, sehingga dapat dijalankan ulang:
 buat operasi seed idempotent (misalnya dengan unique key dan upsert).
 
+Migration runner mendukung file SQL generik serta varian per driver. File
+`NamaMigration.postgres.sql` dipilih untuk PostgreSQL jika tersedia; jika tidak,
+runner menggunakan `NamaMigration.sql`. Rollback PostgreSQL dapat memakai
+`NamaMigration.down.postgres.sql`, dengan fallback ke `NamaMigration.down.sql`.
+Migrations `001` dan `002` menyediakan SQL PostgreSQL khusus; migration avatar
+`003` memakai SQL yang sama untuk MySQL dan PostgreSQL. Pada PostgreSQL,
+`updated_at` tidak mendapat perilaku otomatis MySQL; endpoint aplikasi yang
+mengubah user menetapkan timestamp tersebut secara eksplisit.
+
 ## Konfigurasi (.env)
 
 Saat aplikasi dijalankan dari root project, loader di `app/Config` memuat
@@ -235,7 +244,7 @@ rows, _ := db.Table("users").Where("id", 1).Get()
 db.Table("users").Insert(map[string]any{"name": "Budi", "email": "budi@example.com"})
 ```
 
-Driver yang saat ini terdaftar: MySQL (`github.com/go-sql-driver/mysql`) dan PostgreSQL (`github.com/lib/pq`).
+Driver yang saat ini terdaftar: MySQL (`github.com/go-sql-driver/mysql`) dan PostgreSQL (`github.com/lib/pq`). Query Builder dan migration runner memilih placeholder serta migration SQL sesuai driver.
 
 ## Filters / Middleware
 

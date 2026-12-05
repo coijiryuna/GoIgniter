@@ -933,11 +933,14 @@ page, err := db.Table("users").
           <h2>Catatan kompatibilitas dan keamanan</h2>
           <ul>
             <li>
-              Migrasi <code>001_create_users.sql</code> dan
-              <code>002_create_auth_tables.sql</code> memakai sintaks MySQL
-              seperti <code>AUTO_INCREMENT</code> dan
-              <code>ON DUPLICATE KEY UPDATE</code>; kompatibilitas PostgreSQL
-              untuk seluruh urutan migrasi belum diverifikasi.
+              PostgreSQL menggunakan varian
+              <code>001_create_users.postgres.sql</code> dan
+              <code>002_create_auth_tables.postgres.sql</code>; migration
+              <code>003_add_user_avatar.sql</code> memakai SQL bersama.
+              File <code>.down.postgres.sql</code> bersifat opsional dan
+              rollback memakai file <code>.down.sql</code> sebagai fallback.
+              PostgreSQL tidak memperbarui <code>updated_at</code> otomatis
+              seperti MySQL; endpoint aplikasi mengatur nilainya saat update.
             </li>
             <li>
               Sebelum menjalankan migrasi pada database berisi data, backup

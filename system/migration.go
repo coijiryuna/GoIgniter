@@ -24,25 +24,22 @@ func (m *MigrationRunner) ensureTable() error {
 	return err
 }
 
-// Migrate applies every unapplied .sql migration in filename order.
+// Migrate applies every unapplied migration in filename order. A driver-specific
+// file such as 001_create_users.postgres.sql takes precedence over its generic
+// 001_create_users.sql counterpart.
 func (m *MigrationRunner) Migrate() ([]string, error) {
 	if err := m.ensureTable(); err != nil {
 		return nil, err
 	}
 
-	files, err := filepath.Glob(filepath.Join(m.Directory, "*.sql"))
+	files, err := migrationFiles(m.Directory, normalizeDatabaseDriver(m.DB.driverName))
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(files)
 
 	applied := make([]string, 0)
 	for _, file := range files {
-		name := filepath.Base(file)
-		if strings.HasSuffix(name, ".down.sql") {
-			continue
-		}
-
+		name := file.name
 		var count int
 		placeholder := "?"
 		if m.DB.driverName == "postgres" || m.DB.driverName == "postgresql" {
@@ -59,7 +56,7 @@ func (m *MigrationRunner) Migrate() ([]string, error) {
 			continue
 		}
 
-		sqlText, err := os.ReadFile(file)
+		sqlText, err := os.ReadFile(file.path)
 		if err != nil {
 			return nil, err
 		}
@@ -105,7 +102,11 @@ func (m *MigrationRunner) Rollback() (string, error) {
 	}
 
 	base := strings.TrimSuffix(name, ".sql")
-	downFile := filepath.Join(m.Directory, base+".down.sql")
+	downName := base + ".down.sql"
+	downFile, err := migrationPath(m.Directory, downName, normalizeDatabaseDriver(m.DB.driverName))
+	if err != nil {
+		return "", fmt.Errorf("rollback file for %s: %w", name, err)
+	}
 	sqlText, err := os.ReadFile(downFile)
 	if err != nil {
 		return "", fmt.Errorf("rollback file %s: %w", downFile, err)
@@ -133,6 +134,81 @@ func (m *MigrationRunner) Rollback() (string, error) {
 		return "", err
 	}
 	return name, nil
+}
+
+type migrationFile struct {
+	name string
+	path string
+}
+
+func migrationFiles(directory, driver string) ([]migrationFile, error) {
+	paths, err := filepath.Glob(filepath.Join(directory, "*.sql"))
+	if err != nil {
+		return nil, err
+	}
+
+	candidates := make(map[string]map[string]string)
+	for _, path := range paths {
+		canonicalName, variant := migrationNameAndVariant(filepath.Base(path))
+		if strings.HasSuffix(canonicalName, ".down.sql") {
+			continue
+		}
+		if candidates[canonicalName] == nil {
+			candidates[canonicalName] = make(map[string]string)
+		}
+		candidates[canonicalName][variant] = path
+	}
+
+	names := make([]string, 0, len(candidates))
+	for name := range candidates {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	selected := make([]migrationFile, 0, len(names))
+	for _, name := range names {
+		available := candidates[name]
+		path, exists := available[driver]
+		if !exists {
+			path, exists = available[""]
+		}
+		if !exists {
+			return nil, fmt.Errorf("migration %s has no SQL file for driver %s", name, driver)
+		}
+		selected = append(selected, migrationFile{name: name, path: path})
+	}
+	return selected, nil
+}
+
+func migrationNameAndVariant(filename string) (string, string) {
+	for _, driver := range []string{"mysql", "postgres"} {
+		suffix := "." + driver + ".sql"
+		if strings.HasSuffix(filename, suffix) {
+			return strings.TrimSuffix(filename, suffix) + ".sql", driver
+		}
+	}
+	return filename, ""
+}
+
+func migrationPath(directory, name, driver string) (string, error) {
+	if driver != "" {
+		variant := filepath.Join(directory, strings.TrimSuffix(name, ".sql")+"."+driver+".sql")
+		if info, err := os.Stat(variant); err == nil && info.Mode().IsRegular() {
+			return variant, nil
+		} else if err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
+	}
+
+	generic := filepath.Join(directory, name)
+	info, err := os.Stat(generic)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("%s is not a regular file", generic)
+	}
+	return generic, nil
 }
 
 type sqlExecutor interface {
