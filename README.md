@@ -157,13 +157,23 @@ lengkap. Aplikasi tidak memakai kredensial database default yang di-hardcode.
 Set `CI_ENVIRONMENT=production` untuk menyimpan template hasil parse di cache;
 mode development (default) membaca ulang template pada setiap request.
 Pool database, masa hidup session, rate limit, dan timeout server dapat
-diatur dengan key `database.default.max_open_conns`,
+diatur dengan key 
+```key
+----
+`database.default.max_open_conns`,
 `database.default.max_idle_conns`,
-`database.default.conn_max_lifetime_seconds`, `session.expiration`,
-`session.cookie_secure`, `security.rate_limit_login`,
-`security.rate_limit_register`, `security.rate_limit_window_seconds`, dan
-`security.rate_limit_avatar`, serta `server.*_timeout_seconds`.
-`server.shutdown_timeout_seconds` membatasi waktu untuk menyelesaikan request
+`database.default.conn_max_lifetime_seconds`, 
+`session.expiration`,
+`session.cookie_secure`, 
+`security.rate_limit_login`,
+`security.rate_limit_register`,
+`security.rate_limit_window_seconds`,
+`security.rate_limit_avatar`,  
+`server.*_timeout_seconds`.
+`server.shutdown_timeout_seconds` 
+----
+```
+membatasi waktu untuk menyelesaikan request
 aktif saat proses menerima SIGINT atau SIGTERM. Setiap request menghasilkan
 log JSON terstruktur ke stdout yang mencakup request ID buatan server, method,
 path tanpa query string, status, jumlah byte, dan durasi. Request ID juga
