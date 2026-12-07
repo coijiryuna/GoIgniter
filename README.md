@@ -36,7 +36,7 @@ GoIgniter/
 ## Instalasi
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/coijiryuna/GoIgniter
 cd GoIgniter
 go mod tidy
 ```
@@ -145,10 +145,18 @@ if cfg.Database.Configured {
 }
 ```
 
-Konfigurasi database membaca key `database.default.DBDriver`,
-`database.default.hostname`, `database.default.database`,
-`database.default.username`, `database.default.password`, dan
-`database.default.port` dari `.env`. Key tersebut diprioritaskan; `DB_DRIVER`
+Konfigurasi database membaca key 
+```key
+----
+`database.default.DBDriver`,
+`database.default.hostname`, 
+`database.default.database`,
+`database.default.username`, 
+`database.default.password`,
+`database.default.port` 
+----
+```
+dari `.env`. Key tersebut diprioritaskan; `DB_DRIVER`
 dan `DB_SOURCE` hanya digunakan bila konfigurasi database bergaya CI4 tidak
 lengkap. Aplikasi tidak memakai kredensial database default yang di-hardcode.
 
