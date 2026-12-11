@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/public/docs.css" />
   </head>
   <body>
+  <div style="text-align:right;padding:8px 16px;"><a href="index_id.html">🇮🇩 Bahasa Indonesia</a></div>
     <header class="masthead">
       <h1>Dokumentasi GoIgniter</h1>
       <p>
@@ -262,19 +263,19 @@ func (h *HomeController) Index() {
           <ul>
             <li>
               CLI untuk membuat controller, entity, model, filter, dan command;
-              migration dapat dijalankan atau di-rollback.
+              migration can be applied or rolled back.
             </li>
             <li>
               <code>routes</code> menampilkan route terdaftar, sedangkan
               <code>config:validate</code> memvalidasi configuration tanpa memulai server.
             </li>
             <li>
-              <code>system.NewTranslator</code> menyediakan pesan key-based,
-              normalisasi locale, dan fallback locale untuk konten aplikasi.
+              <code>system.NewTranslator</code> provides key-based messages,
+              locale normalization, and fallback locale for application content.
             </li>
             <li>
-              SQL seeder dengan <code>make:seeder</code> dan
-              <code>db:seed</code>; file seeder dapat dijalankan ulang dan harus
+              SQL seeder with <code>make:seeder</code> and
+              <code>db:seed</code>; seeder files can be rerun and must be
               idempotent.
             </li>
             <li>
@@ -460,9 +461,9 @@ func (h *HomeController) Index() {
         <section id="entity-model">
           <h2>Entity dan Model CRUD</h2>
           <p>
-            <code>system.BaseEntity</code> menyediakan Fill, Hydrate, Get, Set,
+            <code>system.BaseEntity</code> provides Fill, Hydrate, Get, Set,
             ToMap, dan change tracking.
-            <code>system.BaseModel</code> menyediakan operasi CRUD berbasis
+            <code>system.BaseModel</code> provides CRUD operations based on
             database. Model dapat menghidrasi entity dan hanya menyimpan field
             yang berubah:
           </p>
@@ -500,7 +501,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
             ditolak.
           </p>
           <p>
-            <code>system.UploadStorage</code> menyediakan penyimpanan privat.
+            <code>system.UploadStorage</code> provides private storage.
             Backend lokal menghasilkan nama file acak, memvalidasi ukuran dan
             MIME type, serta menolak direktori di dalam <code>public/</code>.
             Untuk avatar, route memerlukan autentikasi dan upload disimpan di
@@ -511,7 +512,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
         <section id="testing">
           <h2>Testing dan benchmark</h2>
           <p>
-            <code>goigniter/system/testkit</code> menyediakan HTTP client
+            <code>goigniter/system/testkit</code> provides HTTP client
             in-process yang mempertahankan cookies tanpa membuka port. Jalankan
             seluruh test dengan:
           </p>
@@ -527,7 +528,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
         <section id="shield">
           <h2>Shield authentication</h2>
           <p>
-            Shield menyediakan login password berbasis session, verifikasi
+            Shield provides session-based password login, verification
             email, reset password, grup/permission, personal access token, TOTP
             MFA, dan login OIDC. Akun lama di tabel <code>users</code> tidak
             dihapus atau password hash-nya diganti oleh migration.
@@ -955,7 +956,7 @@ defer db.Close()</code></pre>
             tabel dan kolom divalidasi; nilai <code>Where</code> dikirim sebagai
             parameter, bukan digabung ke SQL. <code>Where</code> hanya mendukung
             equality dan beberapa kondisi digabung dengan <code>AND</code>;
-            builder tidak menyediakan OR atau fragmen SQL bebas. Placeholder di
+            builder does not provide OR or raw SQL fragments. Placeholders in
             API adalah abstraksi: MySQL memakai <code>?</code>, PostgreSQL
             memakai <code>$1</code>, <code>$2</code>, dan seterusnya.
           </p>
@@ -1084,7 +1085,7 @@ page, err := db.Table("users").
     return err
 })</code></pre>
           <p>
-            <code>Tx.Table</code> menyediakan Query Builder dalam transaksi.
+            <code>Tx.Table</code> provides Query Builder within transactions.
             <code>Tx.Exec</code> dan <code>Tx.Query</code> mendukung SQL
             langsung dengan parameter <code>?</code> untuk MySQL atau
             <code>$1</code> untuk PostgreSQL.

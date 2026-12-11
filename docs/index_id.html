@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Panduan lengkap GoIgniter, termasuk konfigurasi framework, routing, database, dan Shield Authentication"
+    />
+    <title>Panduan GoIgniter — Framework, Shield &amp; Database</title>
+    <link rel="stylesheet" href="/public/docs.css" />
+  </head>
+  <body>
+  <div style="text-align:right;padding:8px 16px;"><a href="index.html">🇬🇧 English</a></div>
+    <header class="masthead">
+      <h1>Dokumentasi GoIgniter</h1>
+      <p>
+        Panduan framework GoIgniter, Shield Authentication, dan database API
+        dalam satu dokumentasi.
+      </p>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="Daftar isi">
+        <strong>Daftar isi</strong>
+        <div>
+          <a href="#mulai">Mulai</a>
+          <a href="#struktur">Struktur project</a>
+          <a href="#konfigurasi-app">Konfigurasi aplikasi</a>
+          <a href="#routing">Routing</a>
+          <a href="#controller">Controller</a>
+          <a href="#filters">Filters &amp; middleware</a>
+          <a href="#fitur-framework">Fitur framework</a>
+          <a href="#entity-model">Entity &amp; Model</a>
+          <a href="#views-storage">Views &amp; storage</a>
+          <a href="#testing">Testing</a>
+          <a href="#shield">Shield</a>
+          <a href="#konfigurasi">Konfigurasi auth</a>
+          <a href="#rute-auth">Rute autentikasi</a>
+          <a href="#grup">Grup &amp; permission</a>
+          <a href="#token">Access token</a>
+          <a href="#mfa">MFA</a>
+          <a href="#oauth">OAuth / OIDC</a>
+          <a href="#database">Database API</a>
+          <a href="#query-builder">Query Builder</a>
+          <a href="#transaksi">Transaksi</a>
+          <a href="#batasan">Catatan</a>
+        </div>
+      </nav>
+
+      <main>
+        <section id="mulai">
+          <h2>Mulai</h2>
+          <p>
+            GoIgniter adalah framework web Go dengan pola MVC, routing,
+            konfigurasi aplikasi, rendering template, database, dan fitur
+            keamanan. Panduan ini mencakup framework inti sekaligus autentikasi
+            dan pengelolaan akses Shield.
+          </p>
+          <ol>
+            <li>Pasang dependency Go dengan <code>go mod tidy</code>.</li>
+            <li>
+              Isi konfigurasi aplikasi di file <code>.env</code>. Jangan menaruh
+              credential nyata di file contoh atau source control.
+            </li>
+            <li>
+              Pastikan database yang dikonfigurasi aktif dan dapat dijangkau.
+            </li>
+            <li>
+              Jalankan migrasi secara eksplisit:
+              <code>go run main.go migrate</code>.
+            </li>
+            <li>Jalankan server: <code>go run main.go</code>.</li>
+          </ol>
+          <h3>Seeder database</h3>
+          <pre><code>go run main.go make:seeder UserSeeder
+go run main.go db:seed
+go run main.go db:seed UserSeeder</code></pre>
+          <p>
+            Seeder berupa file SQL di <code>database/seeders/</code>. Tanpa
+            nama, CLI menjalankan semua file secara urut; dengan nama, hanya
+            file tersebut yang dijalankan. Seeder tidak dicatat dan dapat
+            dijalankan ulang, jadi gunakan pernyataan SQL yang idempotent.
+            Setiap file dijalankan dalam transaksi sendiri; pernyataan dipisah
+            dengan titik koma, dan stored procedure atau titik koma dalam string
+            belum didukung.
+          </p>
+          <div class="callout">
+            Migrasi tidak berjalan otomatis saat server start. Auth/Shield
+            menggunakan satu migrasi skema,
+            <code>002_create_auth_tables.sql</code>. Ambil backup sebelum
+            menjalankan migrasi pada database yang berisi data.
+          </div>
+        </section>
+
+        <section id="struktur">
+          <h2>Struktur project</h2>
+          <p>
+            Aplikasi memisahkan kode khusus project dari kemampuan umum
+            framework:
+          </p>
+          <pre><code>app/
+  Config/       konfigurasi aplikasi dan routes
+  Controllers/  handler/controller HTTP
+  Models/       model dan entity aplikasi
+  Shield/       autentikasi dan otorisasi
+  Views/        template HTML
+system/         router, database, session, cache, dan API framework
+migrations/     migrasi skema SQL
+public/         aset publik
+writable/       file runtime privat, seperti upload
+docs/           dokumentasi HTML
+main.go         entry point aplikasi</code></pre>
+          <p>
+            Letakkan konfigurasi spesifik aplikasi di <code>app/Config</code>.
+            Ubah <code>system</code> hanya saat menambah atau memperbaiki
+            kemampuan generik framework.
+          </p>
+        </section>
+
+        <section id="konfigurasi-app">
+          <h2>Konfigurasi aplikasi</h2>
+          <p>
+            <code>main.go</code> memuat konfigurasi bertipe dari
+            <code>app/Config</code> saat startup, lalu memasok opsi yang
+            diperlukan ke <code>system</code>. File <code>.env</code> adalah
+            konfigurasi aktif; <code>.env.example</code> hanya contoh.
+            Environment variable dari proses/OS memiliki prioritas atas nilai di
+            file.
+          </p>
+          <p>
+            Pengaturan aplikasi dikelompokkan di <code>app/Config</code>, antara
+            lain server, database, session, security, cache, auth, dan routes.
+            Untuk menambah pengaturan yang menggunakan kemampuan framework yang
+            tersedia:
+          </p>
+          <ol>
+            <li>
+              Tambahkan field dan parser di file konfigurasi aplikasi yang
+              sesuai.
+            </li>
+            <li>
+              Daftarkan field tersebut dalam konfigurasi utama dan pemuatan
+              environment.
+            </li>
+            <li>
+              Tambahkan validasi/default, tes, dan dokumentasi key di
+              <code>.env.example</code>.
+            </li>
+          </ol>
+          <p>
+            Database menggunakan konfigurasi bertipe dan tidak memiliki
+            credential default yang di-hardcode. Gunakan
+            <code>APP_ADDR</code> untuk override alamat listen;
+            <code>CI_ENVIRONMENT=production</code> mengaktifkan cache template
+            hasil parse.
+          </p>
+          <p>
+            Session dan cache memakai backend Memory secara default, dengan
+            Redis opsional. Shared rate limit dapat diaktifkan melalui
+            konfigurasi keamanan. Bila backend Redis dipilih tetapi tidak
+            tersedia, error dilaporkan secara eksplisit, bukan dialihkan
+            diam-diam ke Memory.
+          </p>
+          <p>
+            Error handler memulihkan panic, mencatat stack trace dan request ID,
+            serta menampilkan respons generik pada production. Mode development
+            menambahkan diagnostik ke respons error; jangan aktifkan mode ini
+            pada production. Error 404/405 memilih HTML untuk browser atau JSON
+            bila client meminta JSON.
+          </p>
+          <p>
+            Pada mode development, debug toolbar disisipkan pada respons HTML
+            sukses hingga 2 MiB. Toolbar menampilkan route, filter, request ID,
+            durasi, heap proses, dan timing query tanpa parameter SQL. Gunakan
+            <code>DefaultDBContext(request.Context())</code> atau
+            <code>db.WithContext(request.Context())</code> agar query tercatat.
+            Respons streaming tidak dimodifikasi.
+          </p>
+        </section>
+
+        <section id="routing">
+          <h2>Routing</h2>
+          <p>
+            Daftarkan endpoint di <code>app/Config/Routes.go</code>. Router
+            mendukung method HTTP standar, parameter path, named routes,
+            resource routes, dan route groups.
+          </p>
+          <pre><code>func Routes(router *system.Router) {
+    home := &amp;controllers.HomeController{}
+    router.Get("/", func(base *system.BaseController) {
+        home.BaseController = *base
+        home.Index()
+    })
+
+    router.Post("/users", createUser, "auth")
+    router.Patch("/users/:id", updateUser, "auth")
+}</code></pre>
+          <p>
+            Filter dapat dipasang pada route. Named routes mendukung pembuatan
+            URL; OPTIONS otomatis mengembalikan <code>Allow</code>, HEAD
+            menggunakan handler GET yang cocok jika tidak ada handler HEAD
+            khusus, dan method yang dikenal tetapi tidak didaftarkan untuk path
+            tersebut menghasilkan 405.
+          </p>
+        </section>
+
+        <section id="controller">
+          <h2>Controller dan view</h2>
+          <p>
+            Controller mengemban <code>system.BaseController</code> untuk
+            merender view dan menghasilkan respons HTTP:
+          </p>
+          <pre><code>type HomeController struct {
+    system.BaseController
+}
+
+func (h *HomeController) Index() {
+    data := struct {
+        Title   string
+        Message string
+    }{
+        Title:   "Selamat Datang",
+        Message: "GoIgniter berjalan.",
+    }
+    if err := h.RenderView("welcome.html", data); err != nil {
+        http.Error(h.Writer, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+    }
+}</code></pre>
+          <p>
+            Contoh controller perlu mengimpor <code>net/http</code> dan package
+            <code>system</code>. Template memakai <code>html/template</code>.
+            Cache hasil parse hanya digunakan dalam production; mode development
+            membaca ulang template pada setiap request.
+          </p>
+        </section>
+
+        <section id="filters">
+          <h2>Filters dan middleware</h2>
+          <p>
+            <code>app/Config/Filters.go</code> mengatur alias filter, daftar
+            filter global sebelum/sesudah request, dan filter yang dipasang pada
+            routes. Filter bawaan mencakup autentikasi, CSRF, security headers,
+            dan rate limit. Daftarkan alias aplikasi melalui konfigurasi filter,
+            lalu rujuk alias tersebut di route.
+          </p>
+          <p>
+            CORS aktif sebagai filter global ketika origin diatur. Gunakan
+            daftar origin yang eksplisit, terutama saat credentials diaktifkan.
+            CSP dan security headers dapat dikonfigurasi. Daftarkan
+            <code>security.trusted_proxies</code> hanya untuk proxy yang
+            dikendalikan.
+          </p>
+          <p>
+            CSRF memvalidasi request yang mengubah state seperti POST, PUT,
+            PATCH, dan DELETE. Session server-side mendukung expiry dan rotasi
+            session ID saat login.
+          </p>
+        </section>
+
+        <section id="fitur-framework">
+          <h2>Fitur framework</h2>
+          <ul>
+            <li>
+              CLI untuk membuat controller, entity, model, filter, dan command;
+              migration dapat dijalankan atau di-rollback.
+            </li>
+            <li>
+              <code>routes</code> menampilkan route terdaftar, sedangkan
+              <code>config:validate</code> memvalidasi konfigurasi tanpa memulai server.
+            </li>
+            <li>
+              <code>system.NewTranslator</code> menyediakan pesan key-based,
+              normalisasi locale, dan fallback locale untuk konten aplikasi.
+            </li>
+            <li>
+              SQL seeder dengan <code>make:seeder</code> dan
+              <code>db:seed</code>; file seeder dapat dijalankan ulang dan harus
+              idempotent.
+            </li>
+            <li>
+              Router dengan PATCH, HEAD, OPTIONS, named routes, URL generation,
+              resource routes, groups, dan filter.
+            </li>
+            <li>
+              Database Query Builder untuk MySQL dan PostgreSQL, termasuk JOIN,
+              pagination, transaksi, dan parameter binding.
+            </li>
+            <li>
+              Session dan cache dengan backend Memory, serta backend Redis
+              opsional.
+            </li>
+            <li>
+              Rate limiting, account cooldown, CSRF, security headers, dan
+              validasi upload.
+            </li>
+            <li>
+              Log JSON per request, request ID, graceful shutdown,
+              health/readiness endpoints, serta metrics opt-in.
+            </li>
+            <li>
+              Template composition dengan layout dan partial; validasi mencegah
+              traversal keluar dari direktori view.
+            </li>
+            <li>
+              Upload storage privat dengan nama file acak; file runtime tidak
+              disimpan di direktori publik.
+            </li>
+            <li>
+              Validator request untuk form URL-encoded, multipart, dan JSON
+              dengan batas body 1 MiB. Pesan validasi memiliki struktur konsisten
+              `form` dan `fields`, dengan rule required, email, panjang dalam
+              karakter/byte, pilihan, numeric, URL, dan pola. Registrasi
+              menampilkan error per field pada form HTML atau mengembalikan
+              status 422 untuk client JSON.
+            </li>
+            <li>
+              Event dispatcher thread-safe: <code>system.Listen</code>,
+              <code>system.Dispatch</code>, dan <code>system.ListenOnce</code>.
+              Model events otomatis di-dispatch: <code>model.creating</code>,
+              <code>model.created</code>, <code>model.updating</code>,
+              <code>model.updated</code>, <code>model.deleting</code>,
+              <code>model.deleted</code>.
+            </li>
+            <li>
+              Response cache middleware dengan ETag dan Cache-Control:
+              <code>system.NewResponseCache</code>, <code>system.CacheFor</code>,
+              <code>system.NoCache</code>. Meng-cache GET/HEAD responses dengan
+              conditional requests via <code>If-None-Match</code> dan
+              <code>If-Modified-Since</code>.
+            </li>
+            <li>
+              Job queue dengan worker pool dan retry logic:
+              <code>system.NewJobQueue</code>, <code>Enqueue</code>,
+              <code>Schedule</code>. Scheduler untuk recurring jobs:
+              <code>system.NewScheduler</code> dengan spec <code>@hourly</code>,
+              <code>@daily</code>, <code>@weekly</code>, <code>@monthly</code>,
+              <code>@every &lt;duration&gt;</code>.
+            </li>
+            <li>
+              Factory untuk testing data: <code>system.Define</code>,
+              <code>system.Make</code>, <code>system.MakeMany</code>. Built-in
+              generators: <code>RandomString</code>, <code>RandomEmail</code>,
+              <code>RandomInt</code>, <code>RandomFloat</code>,
+              <code>RandomBool</code>, <code>RandomChoice</code>,
+              <code>Now</code>, <code>UUID</code>,
+              <code>IncrementingInt</code>, <code>StaticValue</code>.
+            </li>
+            <li>
+              HTTP Client: wrapper <code>net/http</code> dengan retry, timeout,
+              base URL, dan JSON helpers. Konfigurasi via
+              <code>http_client.*</code> di <code>.env</code>.
+            </li>
+            <li>
+              Honeypot: proteksi form dari bot spam dengan field hidden dan
+              timestamp. Konfigurasi via <code>honeypot.*</code>.
+            </li>
+            <li>
+              Image Manipulation: resize, crop, rotate, flip, grayscale dengan
+              <code>LoadImage</code> dan <code>SaveImage</code>.
+            </li>
+            <li>
+              Email: SMTP email sender general dengan <code>EmailSender</code>,
+              <code>SendHTML</code>, dan <code>SendText</code>.
+            </li>
+            <li>
+              API Response: standardized JSON response dengan
+              <code>SuccessResponse</code>, <code>ErrorResponse</code>, dan
+              <code>PaginatedResponse</code>.
+            </li>
+            <li>
+              Content Negotiation: deteksi format respons (JSON/XML/HTML/Text)
+              dari Accept header.
+            </li>
+            <li>
+              File Download: helper download dengan resume support via range
+              requests.
+            </li>
+            <li>
+              Paginator: pagination helper dengan query string preservation dan
+              URL generation.
+            </li>
+            <li>
+              Localization: pluralization (EN/ID/RU) dan currency formatting.
+            </li>
+            <li>
+              Throttler: rate limiting per user dengan token bucket algorithm.
+              Konfigurasi via <code>throttler.*</code>.
+            </li>
+            <li>
+              View Cells: komponen view reusable yang bisa dipanggil dari
+              template via <code>view_cell</code> func.
+            </li>
+            <li>
+              Response Compression: gzip/deflate middleware dengan level
+              configurable via <code>compression.*</code>.
+            </li>
+            <li>
+              Input Sanitization: XSS prevention, HTML escaping, StripTags,
+              Slugify via <code>system.SanitizeXSS</code> dll.
+            </li>
+            <li>
+              Request Size Limiting: batas ukuran request body via middleware.
+              Konfigurasi via <code>request_size.*</code>.
+            </li>
+            <li>
+              Encryption Service: AES-GCM encryption/decryption dengan
+              <code>NewEncryptionService</code>.
+            </li>
+            <li>
+              Audit Logging: log aktivitas sensitif dengan
+              <code>system.Audit</code> dan <code>AuditMiddleware</code>.
+            </li>
+            <li>
+              Subresource Integrity (SRI): hash generation untuk CDN assets
+              via <code>GenerateSRI</code>.
+            </li>
+            <li>
+              SQL Injection Detection: deteksi pola SQL injection via
+              <code>DetectSQLInjection</code>.
+            </li>
+            <li>
+              SSE (Server-Sent Events): streaming response via
+              <code>NewSSEWriter</code>.
+            </li>
+            <li>
+              Connection Pool Monitoring: pool stats, health check, utilization
+              via <code>PoolMonitor</code>.
+            </li>
+            <li>
+              Database Query Cache: cache hasil query dengan invalidation via
+              <code>QueryCache</code>.
+            </li>
+            <li>
+              Throttler: rate limiting per user dengan token bucket algorithm.
+              Konfigurasi via <code>throttler.*</code>.
+            </li>
+            <li>
+              Localization: pluralization (EN/ID/RU) dan currency formatting.
+            </li>
+            <li>
+              Paginator: pagination helper dengan query string preservation.
+            </li>
+            <li>
+              Helpers: SlugifyURL, Truncate, FormatBytes, TimeAgo, SetCookie,
+              RedirectBack, ToJSON, dll.
+            </li>
+            <li>
+              DataTables: server-side processing helper untuk tabel interaktif
+              dengan <code>NewDataTablesProcessor</code> dan
+              <code>ProcessAndRespond</code>.
+            </li>
+          <p>
+            Endpoint operasional mencakup <code>/healthz</code> untuk liveness
+            dan <code>/readyz</code> untuk readiness.
+            <code>/metrics</code> tidak aktif secara default; batasi aksesnya
+            melalui firewall atau reverse proxy bila diaktifkan.
+          </p>
+        </section>
+
+        <section id="entity-model">
+          <h2>Entity dan Model CRUD</h2>
+          <p>
+            <code>system.BaseEntity</code> menyediakan Fill, Hydrate, Get, Set,
+            ToMap, dan change tracking.
+            <code>system.BaseModel</code> menyediakan operasi CRUD berbasis
+            database. Model dapat menghidrasi entity dan hanya menyimpan field
+            yang berubah:
+          </p>
+          <pre><code>user := models.NewUser()
+if err := user.Fill(map[string]any{
+    "name": "Ada",
+    "email": "ada@example.test",
+}); err != nil {
+    return err
+}
+
+id, err := model.Save(user)
+if err != nil {
+    return err
+}
+
+if err := user.Fill(map[string]any{"name": "Ada Lovelace"}); err != nil {
+    return err
+}
+_, err = model.UpdateEntity(id, user)</code></pre>
+          <p>
+            <code>UpdateEntity</code> menggunakan perubahan yang tercatat
+            melalui <code>Fill</code>/<code>Set</code>; assignment field
+            langsung tidak masuk change tracking. Operasi Find/Update/Delete
+            berbasis map tetap tersedia.
+          </p>
+        </section>
+
+        <section id="views-storage">
+          <h2>Layout, partial, dan file storage</h2>
+          <p>
+            Layout dan partial menggunakan named templates. Semua file template
+            harus tetap berada di bawah direktori view yang dikonfigurasi;
+            traversal path atau symlink yang keluar dari direktori tersebut
+            ditolak.
+          </p>
+          <p>
+            <code>system.UploadStorage</code> menyediakan penyimpanan privat.
+            Backend lokal menghasilkan nama file acak, memvalidasi ukuran dan
+            MIME type, serta menolak direktori di dalam <code>public/</code>.
+            Untuk avatar, route memerlukan autentikasi dan upload disimpan di
+            luar direktori publik.
+          </p>
+        </section>
+
+        <section id="testing">
+          <h2>Testing dan benchmark</h2>
+          <p>
+            <code>goigniter/system/testkit</code> menyediakan HTTP client
+            in-process yang mempertahankan cookies tanpa membuka port. Jalankan
+            seluruh test dengan:
+          </p>
+          <pre><code>go test ./...</code></pre>
+          <p>
+            Benchmark router, template, dan pool tersedia melalui Go benchmark.
+            Test integrasi database bersifat opt-in; gunakan database khusus
+            pengujian dengan izin membuat dan menghapus tabel, jangan database
+            production.
+          </p>
+        </section>
+
+        <section id="shield">
+          <h2>Shield authentication</h2>
+          <p>
+            Shield menyediakan login password berbasis session, verifikasi
+            email, reset password, grup/permission, personal access token, TOTP
+            MFA, dan login OIDC. Akun lama di tabel <code>users</code> tidak
+            dihapus atau password hash-nya diganti oleh migrasi.
+          </p>
+          <h3>Migrasi</h3>
+          <p>
+            <code>go run main.go migrate</code> menjalankan seluruh migrasi yang
+            belum tercatat. Seluruh skema Auth/Shield berada dalam satu migrasi,
+            <code>002_create_auth_tables.sql</code>: grup, permission,
+            identitas, token, MFA, dan penempatan akun lama ke grup default
+            <code>user</code>. Migrasi tidak menghapus akun atau mengubah hash
+            password. Login password dapat membuat identity lokal secara lazy
+            untuk akun lama.
+          </p>
+          <h3>Alur login</h3>
+          <ol>
+            <li>
+              Browser mengirim email dan password ke <code>POST /login</code>.
+            </li>
+            <li>
+              Password diverifikasi terhadap hash yang tersimpan di
+              <code>users</code> (identity baru memakai
+              <code>auth_identities</code>).
+            </li>
+            <li>
+              Jika MFA aktif untuk akun, sesi hanya menyimpan status login
+              tertunda sampai kode MFA diverifikasi.
+            </li>
+            <li>
+              Setelah berhasil, session ID dirotasi dan sesi memuat
+              <code>user_id</code>.
+            </li>
+          </ol>
+          <p>
+            Password baru harus berukuran 12–72 byte. Password di-hash memakai
+            bcrypt; jangan menyimpan atau mengirim password dalam log.
+          </p>
+        </section>
+
+        <section id="konfigurasi">
+          <h2>Konfigurasi autentikasi</h2>
+          <p>
+            Konfigurasi bertipe dimuat dari <code>app/Config/Auth.go</code>.
+            `.env` aktif adalah sumber nilai runtime; `.env.example` hanya
+            contoh.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Key</th>
+                <th>Kegunaan / default</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>auth.email_verification_required</code></td>
+                <td>
+                  Wajibkan verifikasi sebelum login; default <code>false</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>auth.email_verification_ttl_seconds</code></td>
+                <td>Umur token verifikasi; default 86400 detik.</td>
+              </tr>
+              <tr>
+                <td><code>auth.password_reset_ttl_seconds</code></td>
+                <td>Umur token reset; default 3600 detik.</td>
+              </tr>
+              <tr>
+                <td><code>auth.access_token_ttl_seconds</code></td>
+                <td>Umur access token; default 2592000 detik.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>auth.smtp_host</code>, <code>auth.smtp_port</code>
+                </td>
+                <td>Server SMTP; port default 587.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>auth.smtp_username</code>,
+                  <code>auth.smtp_password</code>
+                </td>
+                <td>Kredensial SMTP; keduanya harus diisi bersama.</td>
+              </tr>
+              <tr>
+                <td><code>auth.smtp_from</code></td>
+                <td>Alamat pengirim email.</td>
+              </tr>
+              <tr>
+                <td><code>auth.mfa_enabled</code></td>
+                <td>
+                  Aktifkan route enrollment MFA; default <code>false</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>auth.mfa_encryption_key</code></td>
+                <td>
+                  Base64 dari tepat 32 byte untuk mengenkripsi secret MFA.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>auth.google_client_id</code>,
+                  <code>auth.google_client_secret</code>
+                </td>
+                <td>
+                  Credential Google; callback default di bawah
+                  <code>app.baseURL</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>auth.oidc_issuer</code>,
+                  <code>auth.oidc_client_id</code>,
+                  <code>auth.oidc_client_secret</code>
+                </td>
+                <td>
+                  Issuer HTTPS dan credential untuk provider OIDC generik.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>auth.google_redirect_url</code>,
+                  <code>auth.oidc_redirect_url</code>
+                </td>
+                <td>
+                  Override callback URL; default mengikuti
+                  <code>app.baseURL</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Contoh membuat key MFA: <code>openssl rand -base64 32</code>. Simpan
+            sebagai secret environment dan backup dengan aman. Key yang sama
+            harus tetap tersedia selama akun memiliki MFA aktif; kehilangan atau
+            menggantinya membuat secret lama tidak dapat didekripsi.
+          </p>
+        </section>
+
+        <section id="rute-auth">
+          <h2>Rute autentikasi</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Method &amp; path</th>
+                <th>Akses</th>
+                <th>Fungsi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET /login</code>, <code>POST /login</code></td>
+                <td>Publik; POST dibatasi rate limit</td>
+                <td>Form dan login email/password.</td>
+              </tr>
+              <tr>
+                <td><code>GET /register</code>, <code>POST /register</code></td>
+                <td>Publik; POST dibatasi rate limit</td>
+                <td>
+                  Form dan pembuatan akun default group <code>user</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>POST /logout</code></td>
+                <td>Session + CSRF</td>
+                <td>Mengakhiri session.</td>
+              </tr>
+              <tr>
+                <td><code>GET /api/me</code></td>
+                <td>Filter <code>auth</code></td>
+                <td>Data pengguna dari session atau bearer token.</td>
+              </tr>
+              <tr>
+                <td><code>GET /auth/verify?token=…</code></td>
+                <td>Token verifikasi</td>
+                <td>Verifikasi email; token hanya dapat dipakai sekali.</td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/verification</code></td>
+                <td>Publik; dibatasi rate limit</td>
+                <td>Kirim ulang email verifikasi.</td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/forgot-password</code></td>
+                <td>Publik; dibatasi rate limit</td>
+                <td>Meminta tautan reset password.</td>
+              </tr>
+              <tr>
+                <td><code>GET /auth/reset-password?token=…</code></td>
+                <td>Token reset</td>
+                <td>Form untuk password baru.</td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/reset-password</code></td>
+                <td>Token reset + CSRF</td>
+                <td>
+                  Mengganti password dan mencabut access token aktif milik user.
+                </td>
+              </tr>
+              <tr>
+                <td><code>POST /users</code></td>
+                <td>Auth + <code>users.create</code></td>
+                <td>Membuat akun dengan alur registrasi Shield.</td>
+              </tr>
+              <tr>
+                <td><code>GET /account/security</code></td>
+                <td>Session</td>
+                <td>Status dan pengelolaan MFA.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Form browser memakai session-bound CSRF token. Request bearer API
+            tidak memakai autentikasi cookie dan dilewati oleh pemeriksaan CSRF,
+            tetapi tetap tunduk pada filter autentikasi/permission rute.
+          </p>
+        </section>
+
+        <section id="grup">
+          <h2>Grup dan permission</h2>
+          <p>
+            Permission bisa diberikan langsung ke user atau diwariskan dari
+            grup. Fungsi service meliputi <code>CreateGroup</code>,
+            <code>CreatePermission</code>, <code>AddUserToGroup</code>,
+            <code>RemoveUserFromGroup</code>,
+            <code>GrantPermissionToGroup</code>,
+            <code>RevokePermissionFromGroup</code>,
+            <code>GrantPermissionToUser</code>,
+            <code>RevokePermissionFromUser</code>, <code>HasGroup</code>, dan
+            <code>HasPermission</code>.
+          </p>
+          <p>
+            Filter route yang tersedia mencakup <code>auth</code>,
+            <code>session-auth</code>, <code>group:superadmin</code>, dan
+            permission umum seperti <code>permission:users.edit</code>.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Method &amp; path</th>
+                <th>Body form</th>
+                <th>Hak akses</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET /auth/groups</code></td>
+                <td>—</td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/groups</code></td>
+                <td><code>name</code>, <code>description</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>GET /auth/permissions</code></td>
+                <td>—</td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/permissions</code></td>
+                <td><code>name</code>, <code>description</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/users/:id/groups</code></td>
+                <td><code>group</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/users/:id/groups/revoke</code></td>
+                <td><code>group</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/users/:id/permissions</code></td>
+                <td><code>permission</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/users/:id/permissions/revoke</code></td>
+                <td><code>permission</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/groups/permissions</code></td>
+                <td><code>group</code>, <code>permission</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/groups/permissions/revoke</code></td>
+                <td><code>group</code>, <code>permission</code></td>
+                <td>Superadmin + <code>users.edit</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Nama group/permission dibatasi karakter alfanumerik, titik,
+            underscore, titik dua, dan tanda hubung. Admin API menerima session
+            atau bearer token; bearer token juga harus memiliki scope
+            <code>users.edit</code>.
+          </p>
+        </section>
+
+        <section id="token">
+          <h2>Personal access token</h2>
+          <p>
+            Token hanya dapat dibuat dan dicabut dari session browser. Nilai
+            mentah token ditampilkan sekali; database hanya menyimpan SHA-256
+            hash. Scopes harus berupa nama permission.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Method &amp; path</th>
+                <th>Field</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>POST /auth/tokens</code></td>
+                <td>
+                  <code>name</code>, <code>scopes</code> (dipisahkan koma)
+                </td>
+                <td>Session + CSRF; response berisi token dan waktu expiry.</td>
+              </tr>
+              <tr>
+                <td><code>POST /auth/tokens/revoke</code></td>
+                <td><code>token</code></td>
+                <td>Session + CSRF; mencabut token milik user saat ini.</td>
+              </tr>
+            </tbody>
+          </table>
+          <pre><code>curl -H "Authorization: Bearer TOKEN" \
+  http://localhost:8080/api/me</code></pre>
+          <p>
+            Filter <code>permission:users.edit</code> menuntut permission aktual
+            user dan scope token yang sama. Token tanpa scope ditolak; reset
+            password mencabut seluruh token aktif user tersebut.
+          </p>
+        </section>
+
+        <section id="mfa">
+          <h2>TOTP MFA</h2>
+          <ol>
+            <li>
+              Set <code>auth.mfa_enabled=true</code> dan key AES-256 Base64.
+            </li>
+            <li>Login, lalu buka <code>/account/security</code>.</li>
+            <li>
+              Mulai enrollment; masukkan secret atau provisioning URI ke
+              aplikasi authenticator.
+            </li>
+            <li>Masukkan kode enam digit untuk konfirmasi.</li>
+            <li>Simpan recovery codes. Kode hanya ditampilkan sekali.</li>
+          </ol>
+          <p>
+            Endpoint <code>POST /auth/mfa/enroll</code>,
+            <code>POST /auth/mfa/confirm</code>, dan
+            <code>POST /auth/mfa/disable</code> hanya didaftarkan ketika MFA
+            diaktifkan. Login MFA dilanjutkan lewat
+            <code>POST /auth/mfa/verify</code>. Secret dienkripsi AES-GCM; kode
+            TOTP yang sudah diterima tidak dapat digunakan ulang pada time-step
+            yang sama.
+          </p>
+        </section>
+
+        <section id="oauth">
+          <h2>Google dan OIDC</h2>
+          <p>
+            Google login tersedia di <code>/auth/oauth/google</code>; OIDC
+            generik di <code>/auth/oauth/oidc</code>. Callback default adalah
+            <code>/auth/oauth/google/callback</code> dan
+            <code>/auth/oauth/oidc/callback</code> di bawah
+            <code>app.baseURL</code>. Provider hanya didaftarkan jika client ID
+            dan client secret tersedia.
+          </p>
+          <p>
+            Integrasi memakai discovery OIDC, verifikasi ID token dan email
+            terverifikasi, state, nonce, serta PKCE. Identitas provider disimpan
+            terpisah dari akun lokal; akun lama tidak diganti. Untuk Google
+            issuer default adalah <code>https://accounts.google.com</code>; OIDC
+            generik membutuhkan issuer HTTPS.
+          </p>
+        </section>
+
+        <section id="database">
+          <h2>Database API</h2>
+          <p>
+            <code>system.DB</code> membungkus pool <code>database/sql</code>.
+            Driver yang didaftarkan adalah MySQL dan PostgreSQL. Pilihan
+            konfigurasi aplikasi berada di <code>app/Config</code>;
+            <code>system.DatabaseOptions</code> menerima nilai eksplisit.
+          </p>
+          <pre><code>options := system.DatabaseOptions{
+    Driver:          "mysql",
+    DSN:             "user:password@tcp(127.0.0.1:3306)/app",
+    TablePrefix:     "",
+    MaxOpenConns:    10,
+    MaxIdleConns:    5,
+    ConnMaxLifetime: 5 * time.Minute,
+}
+db, err := system.OpenWithOptions(options)
+if err != nil {
+    return err
+}
+defer db.Close()</code></pre>
+          <p>
+            <code>OpenWithOptions</code> memvalidasi opsi, mengatur pool, lalu
+            melakukan ping sebelum mengembalikan koneksi. Batas default dari
+            <code>DefaultDatabaseOptions</code>: 10 koneksi terbuka, 5 idle, dan
+            umur koneksi 5 menit. Saat memakai <code>DefaultDB</code>,
+            konfigurasi default harus dipasang sebelum akses pertama.
+          </p>
+        </section>
+
+        <section id="query-builder">
+          <h2>Query Builder</h2>
+          <p>
+            <code>DB.Table("users")</code> membuat builder fluent. Identifier
+            tabel dan kolom divalidasi; nilai <code>Where</code> dikirim sebagai
+            parameter, bukan digabung ke SQL. <code>Where</code> hanya mendukung
+            equality dan beberapa kondisi digabung dengan <code>AND</code>;
+            builder tidak menyediakan OR atau fragmen SQL bebas. Placeholder di
+            API adalah abstraksi: MySQL memakai <code>?</code>, PostgreSQL
+            memakai <code>$1</code>, <code>$2</code>, dan seterusnya.
+          </p>
+          <pre><code>rows, err := db.Table("users").
+    Select("id", "name", "email").
+    Where("active", true).
+    OrderByDirection("id", "DESC").
+    Limit(20).
+    Get()
+if err != nil {
+    return err
+}
+
+page, err := db.Table("users").
+    Where("active", true).
+    OrderBy("id").
+    Paginate(1, 20)</code></pre>
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Perilaku</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Select(columns…)</code></td>
+                <td>Memilih identifier/kolom yang tervalidasi.</td>
+              </tr>
+              <tr>
+                <td><code>Where(column, value)</code></td>
+                <td>Menambahkan kondisi equality dengan parameter.</td>
+              </tr>
+              <tr>
+                <td><code>WhereNull(column)</code></td>
+                <td>Menguji nilai <code>NULL</code>.</td>
+              </tr>
+              <tr>
+                <td><code>Join</code>, <code>LeftJoin</code></td>
+                <td>
+                  Join dengan identifier dan operator perbandingan tervalidasi.
+                </td>
+              </tr>
+              <tr>
+                <td><code>OrderBy</code>, <code>OrderByDirection</code></td>
+                <td>
+                  Urutkan berdasarkan kolom; arah hanya <code>ASC</code> atau
+                  <code>DESC</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>Limit</code>, <code>Offset</code></td>
+                <td>Membatasi hasil; offset negatif ditolak.</td>
+              </tr>
+              <tr>
+                <td><code>Get()</code></td>
+                <td>SELECT menjadi <code>[]map[string]any</code>.</td>
+              </tr>
+              <tr>
+                <td><code>Paginate(page, perPage)</code></td>
+                <td>
+                  Mengembalikan rows dan total; <code>perPage</code> dibatasi
+                  1–1000.
+                </td>
+              </tr>
+              <tr>
+                <td><code>Insert</code>, <code>InsertGetID</code></td>
+                <td>
+                  Insert map kolom/nilai; versi kedua mengembalikan primary key.
+                </td>
+              </tr>
+              <tr>
+                <td><code>Update(id, primaryKey, data)</code></td>
+                <td>Update berdasarkan primary key.</td>
+              </tr>
+              <tr>
+                <td><code>UpdateWhere(data)</code></td>
+                <td>
+                  Update dengan kondisi builder; tanpa
+                  <code>Where</code> ditolak.
+                </td>
+              </tr>
+              <tr>
+                <td><code>Delete(id, primaryKey)</code></td>
+                <td>Delete berdasarkan primary key.</td>
+              </tr>
+              <tr>
+                <td><code>DeleteWhere()</code></td>
+                <td>
+                  Delete dengan kondisi builder; tanpa
+                  <code>Where</code> ditolak.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Table prefix dari
+            <code>DatabaseOptions.TablePrefix</code> diterapkan pada nama tabel
+            di <code>Table</code> dan join. Jangan menganggap
+            <code>Limit</code> selalu memberi paginasi maksimum; untuk paginasi
+            yang dibatasi gunakan <code>Paginate</code>.
+          </p>
+          <p>
+            <code>system.StructToMap(value)</code> mengubah field exported
+            menjadi map memakai tag <code>db</code>, atau tag
+            <code>json</code> jika tag <code>db</code> tidak ada. Field
+            unexported, <code>db:"-"</code>, dan field
+            <code>BaseEntity</code> diabaikan.
+          </p>
+        </section>
+
+        <section id="transaksi">
+          <h2>Transaksi dan SQL langsung</h2>
+          <p>
+            <code>DB.Transaction(ctx, callback)</code> melakukan commit ketika
+            callback mengembalikan <code>nil</code> dan rollback saat callback
+            mengembalikan error. Jangan memakai <code>DB</code> dari luar
+            callback untuk query yang harus ikut transaksi; pakai
+            <code>Tx</code>.
+          </p>
+          <pre><code>err := db.Transaction(ctx, func(tx *system.Tx) error {
+    _, err := tx.Table("users").Insert(map[string]any{
+        "name":  "Ada",
+        "email": "ada@example.test",
+    })
+    return err
+})</code></pre>
+          <p>
+            <code>Tx.Table</code> menyediakan Query Builder dalam transaksi.
+            <code>Tx.Exec</code> dan <code>Tx.Query</code> mendukung SQL
+            langsung dengan parameter <code>?</code> untuk MySQL atau
+            <code>$1</code> untuk PostgreSQL.
+          </p>
+        </section>
+
+        <section id="batasan">
+          <h2>Catatan kompatibilitas dan keamanan</h2>
+          <ul>
+            <li>
+              PostgreSQL menggunakan varian
+              <code>001_create_users.postgres.sql</code> dan
+              <code>002_create_auth_tables.postgres.sql</code>; migration
+              <code>003_add_user_avatar.sql</code> memakai SQL bersama.
+              File <code>.down.postgres.sql</code> bersifat opsional dan
+              rollback memakai file <code>.down.sql</code> sebagai fallback.
+              PostgreSQL tidak memperbarui <code>updated_at</code> otomatis
+              seperti MySQL; endpoint aplikasi mengatur nilainya saat update.
+            </li>
+            <li>
+              Sebelum menjalankan migrasi pada database berisi data, backup
+              database dan review SQL terlebih dahulu.
+            </li>
+            <li>
+              Gunakan HTTPS di production, lindungi credential SMTP/OIDC/MFA,
+              dan jangan mengekspos token atau recovery codes di log.
+            </li>
+            <li>
+              Token verifikasi/reset dan access token disimpan sebagai hash;
+              token akses mentah tidak dapat dipulihkan setelah pembuatan.
+            </li>
+            <li>
+              Untuk SQL khusus, tetap gunakan parameter binding. Jangan
+              memasukkan input pengguna ke nama tabel/kolom atau fragmen SQL.
+            </li>
+          </ul>
+          <p class="muted">Ini adalah panduan terpadu GoIgniter dan Shield. Kembali ke <a href="/">halaman utama GoIgniter</a>.</p>
+        </section>
+      </main>
+    </div>
+    <footer>GoIgniter — dokumentasi project</footer>
+  </body>
+</html>
