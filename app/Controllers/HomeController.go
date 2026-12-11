@@ -12,8 +12,8 @@ func (h *HomeController) Index() {
 		Title   string
 		Message string
 	}{
-		Title:   "Selamat Datang",
-		Message: "GoIgniter berhasil dijalankan.",
+		Title:   "WELCOME",
+		Message: "GoIgniter running successfully.",
 	}
 
 	if err := h.RenderView("welcome.html", data); err != nil {

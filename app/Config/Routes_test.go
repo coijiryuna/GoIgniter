@@ -44,7 +44,7 @@ func TestDocumentationRouteServesProjectGuide(t *testing.T) {
 	if contentType := response.Header().Get("Content-Type"); contentType != "text/html; charset=utf-8" {
 		t.Fatalf("documentation content type = %q", contentType)
 	}
-	if !strings.Contains(response.Body.String(), "GoIgniter framework") {
+	if !strings.Contains(response.Body.String(), "GoIgniter Guide") {
 		t.Fatal("documentation response does not contain the project guide")
 	}
 }

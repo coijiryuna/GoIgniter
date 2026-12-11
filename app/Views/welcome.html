@@ -1,33 +1,34 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#f5f7fb">
-	<meta name="description" content="GoIgniter, fondasi web framework Go yang sederhana, aman, dan siap berkembang.">
+	<meta name="description" content="GoIgniter, a simple, secure, and scalable Go web framework foundation.">
 	<title>{{.Title}} · GoIgniter</title>
 	<link rel="stylesheet" href="/public/app.css">
 </head>
 <body>
-	<a class="skip-link" href="#konten">Lewati ke konten</a>
+	<a class="skip-link" href="#konten">Skip to content</a>
 
 	<header class="site-header">
 		<div class="container header-content">
-			<a class="brand" href="/" aria-label="GoIgniter, beranda">
+			<a class="brand" href="/" aria-label="GoIgniter, home">
 				<span class="brand-mark" aria-hidden="true">
-					<svg viewBox="0 0 40 40" fill="none">
+					<img src="/public/logo.png" alt="GoIgniter logo" width="40" height="40">
+					<!-- <svg viewBox="0 0 40 40" fill="none">
 						<path d="M20 3.5 35 12v16L20 36.5 5 28V12L20 3.5Z" stroke="currentColor" stroke-width="2.5"/>
 						<path d="m13 16 7-4 7 4v8l-7 4-7-4v-8Z" fill="currentColor" opacity=".92"/>
 						<path d="m16.5 19 3.5-2 3.5 2v4l-3.5 2-3.5-2v-4Z" fill="#fff"/>
-					</svg>
+					</svg> -->
 				</span>
 				<span class="brand-name">GoIgniter<span class="brand-caption">GO WEB FRAMEWORK</span></span>
 			</a>
-			<nav class="main-nav" aria-label="Navigasi utama">
-				<a href="#fitur">Fitur</a>
-				<a href="#shield">Keamanan</a>
-				<a href="/docs">Dokumentasi</a>
-				<a class="nav-login" href="/login">Masuk</a>
+			<nav class="main-nav" aria-label="Main navigation">
+				<a href="#fitur">Features</a>
+				<a href="#shield">Security</a>
+				<a href="/docs">Documentation</a>
+				<a class="nav-login" href="/login">Sign in</a>
 			</nav>
 		</div>
 	</header>
@@ -36,23 +37,23 @@
 		<section class="hero">
 			<div class="container hero-layout">
 				<div class="hero-copy">
-					<p class="eyebrow"><span class="eyebrow-line"></span>GO YANG SEDERHANA, POTENSI TANPA BATAS</p>
-					<h1>{{.Title}}<br><span>di GoIgniter.</span></h1>
-					<p class="hero-description">{{.Message}} Mulai dari fondasi yang rapi, lalu kembangkan aplikasi web dengan percaya diri.</p>
+					<p class="eyebrow"><span class="eyebrow-line"></span>SIMPLE GO, LIMITLESS POTENTIAL</p>
+					<h1>{{.Title}}<br><span>in GoIgniter.</span></h1>
+					<p class="hero-description">{{.Message}} Start with a clean foundation, then build and scale your web application with confidence.</p>
 					<div class="hero-actions">
 						<a class="button button-primary" href="/register">
-							Mulai sekarang
+							Get started
 							<span aria-hidden="true">→</span>
 						</a>
-						<a class="button button-secondary" href="#fitur">Jelajahi fitur</a>
+						<a class="button button-secondary" href="#fitur">Explore features</a>
 					</div>
 					<div class="hero-proof">
 						<span class="proof-icon" aria-hidden="true">✓</span>
-						<span>Dibangun dengan Go. Dirancang untuk developer.</span>
+						<span>Built with Go. Designed for developers.</span>
 					</div>
 				</div>
 
-				<div class="hero-art" aria-label="Contoh struktur routing GoIgniter">
+				<div class="hero-art" aria-label="GoIgniter routing structure example">
 					<div class="orbit orbit-one"></div>
 					<div class="orbit orbit-two"></div>
 					<div class="code-card">
@@ -61,7 +62,7 @@
 							<span>app/Config/Routes.go</span>
 							<span class="file-type">GO</span>
 						</div>
-						<div class="code-lines" aria-label="Contoh route">
+						<div class="code-lines" aria-label="Route example">
 							<p><span class="line-number">01</span><span class="code-muted">func</span> Routes(router *system.Router) {</p>
 							<p><span class="line-number">02</span>&nbsp;&nbsp;router.Get(<span class="code-string">"/"</span>, home.Index)</p>
 							<p><span class="line-number">03</span>&nbsp;&nbsp;router.Post(<span class="code-string">"/login"</span>, auth.Login)</p>
@@ -70,17 +71,17 @@
 							<p><span class="line-number">06</span>}</p>
 						</div>
 						<div class="code-card-footer">
-							<span><i class="live-dot"></i> Siap dijalankan</span>
+							<span><i class="live-dot"></i> Ready to run</span>
 							<span>Go · MVC · Shield</span>
 						</div>
 					</div>
 					<div class="floating-card floating-card-top">
 						<span class="floating-icon icon-route" aria-hidden="true">↗</span>
-						<span><strong>Routing jelas</strong><small>Struktur yang terarah</small></span>
+						<span><strong>Clear routing</strong><small>Well-defined structure</small></span>
 					</div>
 					<div class="floating-card floating-card-bottom">
 						<span class="floating-icon icon-shield" aria-hidden="true">✓</span>
-						<span><strong>Shield siap pakai</strong><small>Auth &amp; permission</small></span>
+						<span><strong>Shield built-in</strong><small>Auth &amp; permissions</small></span>
 					</div>
 				</div>
 			</div>
@@ -90,29 +91,29 @@
 		<section class="features section-space" id="fitur">
 			<div class="container">
 				<div class="section-heading">
-					<p class="eyebrow">DIBUAT UNTUK MEMBANTU ANDA BERGERAK</p>
-					<h2>Semua yang penting.<br><span>Tanpa kerumitan berlebih.</span></h2>
-					<p>Alat yang dibutuhkan untuk membangun aplikasi web Go, disusun agar mudah dipahami dan dikembangkan.</p>
+					<p class="eyebrow">BUILT TO KEEP YOU MOVING</p>
+					<h2>Everything that matters.<br><span>Without unnecessary complexity.</span></h2>
+					<p>The tools you need to build Go web applications, organized to be easy to understand and extend.</p>
 				</div>
 
 				<div class="feature-grid">
 					<article class="feature-card">
 						<div class="feature-topline"><span class="feature-icon icon-blue" aria-hidden="true">01</span><span class="feature-label">FOUNDATION</span></div>
-						<h3>Struktur yang rapi</h3>
-						<p>Pisahkan konfigurasi, controller, model, dan view agar codebase tetap mudah dirawat saat aplikasi tumbuh.</p>
-						<a href="#cara-kerja">Kenali fondasinya <span aria-hidden="true">→</span></a>
+						<h3>Clean structure</h3>
+						<p>Separate configuration, controllers, models, and views so your codebase stays maintainable as your application grows.</p>
+						<a href="#cara-kerja">Explore the foundation <span aria-hidden="true">→</span></a>
 					</article>
 					<article class="feature-card">
 						<div class="feature-topline"><span class="feature-icon icon-violet" aria-hidden="true">02</span><span class="feature-label">PRODUCTIVITY</span></div>
-						<h3>Alur kerja intuitif</h3>
-						<p>Routing, template, Query Builder, migration, dan CLI membantu Anda fokus membangun fitur.</p>
-						<a href="#cara-kerja">Lihat cara kerja <span aria-hidden="true">→</span></a>
+						<h3>Intuitive workflow</h3>
+						<p>Routing, templates, Query Builder, migrations, and CLI tools help you stay focused on building features.</p>
+						<a href="#cara-kerja">See how it works <span aria-hidden="true">→</span></a>
 					</article>
 					<article class="feature-card">
 						<div class="feature-topline"><span class="feature-icon icon-green" aria-hidden="true">03</span><span class="feature-label">SECURITY</span></div>
-						<h3>Keamanan terintegrasi</h3>
-						<p>CSRF, rate limit, security headers, session, dan Shield tersedia sebagai bagian dari fondasi aplikasi.</p>
-						<a href="#shield">Pelajari Shield <span aria-hidden="true">→</span></a>
+						<h3>Integrated security</h3>
+						<p>CSRF protection, rate limiting, security headers, sessions, and Shield come built right into the application foundation.</p>
+						<a href="#shield">Learn about Shield <span aria-hidden="true">→</span></a>
 					</article>
 				</div>
 			</div>
@@ -121,22 +122,22 @@
 		<section class="workflow-section" id="cara-kerja">
 			<div class="container workflow-layout">
 				<div class="workflow-heading">
-					<p class="eyebrow">DARI IDE MENJADI APLIKASI</p>
-					<h2>Mulai dengan jelas.<br><span>Kembangkan dengan tenang.</span></h2>
-					<p>GoIgniter memadukan pola MVC yang familier dengan ekosistem dan kecepatan Go.</p>
+					<p class="eyebrow">FROM IDEA TO APPLICATION</p>
+					<h2>Start with clarity.<br><span>Scale with peace of mind.</span></h2>
+					<p>GoIgniter combines a familiar MVC pattern with the ecosystem and speed of Go.</p>
 				</div>
 				<div class="workflow-list">
 					<div class="workflow-item">
 						<span class="workflow-number">01</span>
-						<div><h3>Atur konfigurasi</h3><p>Kelola environment, database, session, dan security dari konfigurasi aplikasi.</p></div>
+						<div><h3>Configure settings</h3><p>Manage environment, database, session, and security settings directly from application configuration.</p></div>
 					</div>
 					<div class="workflow-item">
 						<span class="workflow-number">02</span>
-						<div><h3>Bangun fitur</h3><p>Hubungkan routes, controller, model, dan view dengan tanggung jawab yang jelas.</p></div>
+						<div><h3>Build features</h3><p>Connect routes, controllers, models, and views with clear separation of responsibilities.</p></div>
 					</div>
 					<div class="workflow-item">
 						<span class="workflow-number">03</span>
-						<div><h3>Rilis dengan percaya diri</h3><p>Gunakan test, health checks, logging terstruktur, dan graceful shutdown.</p></div>
+						<div><h3>Ship with confidence</h3><p>Rely on built-in testing utilities, health checks, structured logging, and graceful shutdown.</p></div>
 					</div>
 				</div>
 			</div>
@@ -151,12 +152,12 @@
 					</div>
 					<div class="shield-copy">
 						<p class="eyebrow">AUTHENTICATION &amp; ACCESS CONTROL</p>
-						<h2>Perlindungan akun,<br><span>sudah di dalam.</span></h2>
-						<p>Shield membantu menangani autentikasi dan akses pengguna, dari login berbasis session sampai permission dan MFA.</p>
+						<h2>Account protection,<br><span>built right in.</span></h2>
+						<p>Shield handles user authentication and access control, from session-based login to fine-grained permissions and MFA.</p>
 						<div class="shield-tags">
 							<span>Session login</span><span>Groups &amp; permissions</span><span>TOTP MFA</span><span>OAuth / OIDC</span>
 						</div>
-						<a class="button button-light" href="/login">Masuk ke akun <span aria-hidden="true">→</span></a>
+						<a class="button button-light" href="/login">Sign in to account <span aria-hidden="true">→</span></a>
 					</div>
 				</div>
 			</div>
@@ -165,18 +166,18 @@
 		<section class="final-cta">
 			<div class="container final-cta-content">
 				<div>
-					<p class="eyebrow">LANGKAH BERIKUTNYA DIMULAI DI SINI</p>
-					<h2>Siap membangun sesuatu yang hebat?</h2>
-					<p>Mulai dari ide Anda. GoIgniter siap menjadi fondasinya.</p>
+					<p class="eyebrow">YOUR NEXT STEP STARTS HERE</p>
+					<h2>Ready to build something great?</h2>
+					<p>Start with your idea. GoIgniter is ready to be your foundation.</p>
 				</div>
-				<a class="button button-primary" href="/register">Buat akun <span aria-hidden="true">→</span></a>
+				<a class="button button-primary" href="/register">Create account <span aria-hidden="true">→</span></a>
 			</div>
 		</section>
 	</main>
 
 	<footer class="site-footer">
 		<div class="container footer-content">
-			<a class="brand footer-brand" href="/" aria-label="GoIgniter, beranda">
+			<a class="brand footer-brand" href="/" aria-label="GoIgniter, home">
 				<span class="brand-mark" aria-hidden="true">
 					<svg viewBox="0 0 40 40" fill="none">
 						<path d="M20 3.5 35 12v16L20 36.5 5 28V12L20 3.5Z" stroke="currentColor" stroke-width="2.5"/>
@@ -186,8 +187,8 @@
 				</span>
 				<span class="brand-name">GoIgniter<span class="brand-caption">GO WEB FRAMEWORK</span></span>
 			</a>
-			<p>Dibangun dengan Go. Dibuat untuk berkembang.</p>
-			<a class="footer-top" href="#konten">Kembali ke atas ↑</a>
+			<p>Built with Go. Made to grow.</p>
+			<a class="footer-top" href="#konten">Back to top ↑</a>
 		</div>
 	</footer>
 </body>

@@ -51,6 +51,12 @@ func RegisterRoutes(router *system.Router, appConfig Config) {
 	router.Get("/docs", func(base *system.BaseController) {
 		documentation.ServeIndex(base.Writer, base.Request)
 	})
+	router.Get("/index_id.html", func(base *system.BaseController) {
+		documentation.ServeIndonesian(base.Writer, base.Request)
+	})
+	router.Get("/index.html", func(base *system.BaseController) {
+		documentation.ServeIndex(base.Writer, base.Request)
+	})
 
 	router.Get("/users/:id", func(base *system.BaseController) {
 		home.BaseController = *base

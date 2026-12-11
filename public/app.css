@@ -84,12 +84,12 @@ a:focus-visible {
 .brand-mark {
 	display: grid;
 	width: 42px;
-	height: 42px;
+	/* height: auto; */
 	place-items: center;
-	border-radius: 13px;
-	background: linear-gradient(145deg, #3478ff, #1747b8);
-	color: white;
-	box-shadow: 0 7px 16px rgba(37, 99, 235, .2);
+	border-radius: 0;
+	/* background: linear-gradient(145deg, #3478ff, #1747b8); */
+	/* color: white; */
+	/* box-shadow: 0 7px 16px rgba(37, 99, 235, .2); */
 }
 
 .brand-mark svg {

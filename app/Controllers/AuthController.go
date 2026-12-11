@@ -68,7 +68,7 @@ func (a *AuthController) Register() {
 	values, err := validator.ValidateRequest(a.Request, registrationRequestRules)
 	if err != nil {
 		a.respondValidation(http.StatusBadRequest, system.ValidationErrors{
-			Form:   "Format permintaan tidak valid atau tidak didukung.",
+			Form:   "Invalid or unsupported request format.",
 			Fields: map[string]string{},
 		}, nil)
 		return
@@ -89,7 +89,7 @@ func (a *AuthController) Register() {
 			return
 		}
 		slog.Error("register: Shield registration failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Registrasi gagal sementara"}, "/register?error=unavailable")
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Registration temporarily failed"}, "/register?error=unavailable")
 		return
 	}
 	if a.service().Config.EmailVerificationRequired {
@@ -104,7 +104,7 @@ func (a *AuthController) Register() {
 	if a.service().Config.EmailVerificationRequired {
 		notice = "/login?notice=check_email"
 	}
-	a.respond(http.StatusCreated, map[string]string{"message": "Registrasi berhasil"}, notice)
+	a.respond(http.StatusCreated, map[string]string{"message": "Registration successful"}, notice)
 }
 
 func (a *AuthController) Login() {
@@ -118,7 +118,7 @@ func (a *AuthController) Login() {
 	blocked, cooldown, err := attempts.Check(email)
 	if err != nil {
 		slog.Error("login: cooldown store unavailable", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"}, "/login?error=unavailable")
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"}, "/login?error=unavailable")
 		return
 	}
 	if blocked {
@@ -131,7 +131,7 @@ func (a *AuthController) Login() {
 	if errors.Is(err, shield.ErrInvalidCredentials) {
 		if recordErr := attempts.RecordFailureChecked(email); recordErr != nil {
 			slog.Error("login: cooldown update failed", "request_id", system.RequestIDFromRequest(a.Request), "error", recordErr)
-			a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"}, "/login?error=unavailable")
+			a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"}, "/login?error=unavailable")
 			return
 		}
 		a.respond(http.StatusUnauthorized, map[string]string{"error": "Email atau password salah"}, "/login?error=login")
@@ -139,7 +139,7 @@ func (a *AuthController) Login() {
 	}
 	if err != nil {
 		slog.Error("login: Shield authentication failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"}, "/login?error=unavailable")
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"}, "/login?error=unavailable")
 		return
 	}
 	if a.service().Config.EmailVerificationRequired && !user.EmailVerified {
@@ -148,7 +148,7 @@ func (a *AuthController) Login() {
 	}
 	if err := attempts.ResetChecked(email); err != nil {
 		slog.Error("login: cooldown reset failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"}, "/login?error=unavailable")
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"}, "/login?error=unavailable")
 		return
 	}
 
@@ -169,7 +169,7 @@ func (a *AuthController) Login() {
 		a.respond(http.StatusInternalServerError, map[string]string{"error": "Gagal menyimpan sesi"}, "/login?error=unavailable")
 		return
 	}
-	a.respond(http.StatusOK, map[string]string{"message": "Login berhasil", "user": user.Name}, "/profile")
+	a.respond(http.StatusOK, map[string]string{"message": "Login successful", "user": user.Name}, "/profile")
 }
 
 func (a *AuthController) Logout() {
@@ -178,17 +178,17 @@ func (a *AuthController) Logout() {
 		_ = a.JSON(http.StatusInternalServerError, map[string]string{"error": "Gagal mengakhiri sesi"})
 		return
 	}
-	a.respond(http.StatusOK, map[string]string{"message": "Logout berhasil"}, "/login?notice=logged_out")
+	a.respond(http.StatusOK, map[string]string{"message": "Logout successful"}, "/login?notice=logged_out")
 }
 
 func (a *AuthController) VerifyEmail() {
 	if err := a.service().VerifyEmail(a.Request.URL.Query().Get("token")); err != nil {
 		if errors.Is(err, shield.ErrInvalidToken) {
-			_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Tautan verifikasi tidak valid atau kedaluwarsa"})
+			_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Verification link invalid or expired"})
 			return
 		}
 		slog.Error("email verification failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Verifikasi email gagal sementara"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Email verification temporarily failed"})
 		return
 	}
 	http.Redirect(a.Writer, a.Request, "/login?notice=verified", http.StatusSeeOther)
@@ -197,7 +197,7 @@ func (a *AuthController) VerifyEmail() {
 func (a *AuthController) ResendVerification() {
 	err := a.service().SendVerificationEmail(a.Request.FormValue("email"))
 	if errors.Is(err, shield.ErrInvalidCredentials) || err == nil {
-		a.respond(http.StatusOK, map[string]string{"message": "Jika akun tersedia, email verifikasi akan dikirim"}, "/login?notice=email_sent")
+		a.respond(http.StatusOK, map[string]string{"message": "If account exists, verification email will be sent"}, "/login?notice=email_sent")
 		return
 	}
 	slog.Error("verification email request failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
@@ -207,7 +207,7 @@ func (a *AuthController) ResendVerification() {
 func (a *AuthController) ForgotPassword() {
 	err := a.service().SendPasswordResetEmail(a.Request.FormValue("email"))
 	if errors.Is(err, shield.ErrInvalidCredentials) || err == nil {
-		a.respond(http.StatusOK, map[string]string{"message": "Jika akun tersedia, instruksi reset akan dikirim"}, "/login?notice=email_sent")
+		a.respond(http.StatusOK, map[string]string{"message": "If account exists, reset instructions will be sent"}, "/login?notice=email_sent")
 		return
 	}
 	slog.Error("password reset email request failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
@@ -231,32 +231,32 @@ func (a *AuthController) ResetPassword() {
 		}
 		slog.Error("password reset failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
 		redirect := "/auth/reset-password?error=unavailable&token=" + url.QueryEscape(a.Request.FormValue("token"))
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Reset password gagal sementara"}, redirect)
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "Password reset temporarily failed"}, redirect)
 		return
 	}
-	a.respond(http.StatusOK, map[string]string{"message": "Password berhasil diperbarui"}, "/login?notice=password_reset")
+	a.respond(http.StatusOK, map[string]string{"message": "Password successfully updated"}, "/login?notice=password_reset")
 }
 
 func (a *AuthController) VerifyMFA() {
 	sessions := system.DefaultServerSessions()
 	pendingValue, exists, err := sessions.Get(a.Request, "pending_mfa_user_id")
 	if err != nil || !exists {
-		a.respond(http.StatusUnauthorized, map[string]string{"error": "Sesi MFA tidak tersedia"}, "/login?error=mfa")
+		a.respond(http.StatusUnauthorized, map[string]string{"error": "MFA session not available"}, "/login?error=mfa")
 		return
 	}
 	userID, err := strconv.ParseInt(pendingValue, 10, 64)
 	if err != nil || userID < 1 {
-		a.respond(http.StatusUnauthorized, map[string]string{"error": "Sesi MFA tidak valid"}, "/login?error=mfa")
+		a.respond(http.StatusUnauthorized, map[string]string{"error": "MFA session invalid"}, "/login?error=mfa")
 		return
 	}
 	valid, err := a.service().VerifyMFA(userID, a.Request.FormValue("code"))
 	if err != nil {
 		slog.Error("MFA verification failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan MFA sementara tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "MFA service temporarily unavailable"})
 		return
 	}
 	if !valid {
-		a.respond(http.StatusUnauthorized, map[string]string{"error": "Kode MFA tidak valid"}, "/login?mfa=required&error=mfa")
+		a.respond(http.StatusUnauthorized, map[string]string{"error": "Invalid MFA code"}, "/login?mfa=required&error=mfa")
 		return
 	}
 	if err := sessions.Regenerate(a.Writer, a.Request); err != nil {
@@ -267,7 +267,7 @@ func (a *AuthController) VerifyMFA() {
 		_ = a.JSON(http.StatusInternalServerError, map[string]string{"error": "Gagal menyimpan sesi"})
 		return
 	}
-	a.respond(http.StatusOK, map[string]string{"message": "Login berhasil"}, "/profile")
+	a.respond(http.StatusOK, map[string]string{"message": "Login successful"}, "/profile")
 }
 
 func (a *AuthController) BeginMFAEnrollment() {
@@ -279,7 +279,7 @@ func (a *AuthController) BeginMFAEnrollment() {
 	user, err := a.service().GetUserByID(userID)
 	if err != nil {
 		slog.Error("MFA enrollment user lookup failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"})
 		return
 	}
 	secret, otpURL, err := a.service().BeginMFAEnrollment(userID, user.Email, a.Request.FormValue("current_code"))
@@ -289,7 +289,7 @@ func (a *AuthController) BeginMFAEnrollment() {
 			a.respond(http.StatusBadRequest, map[string]string{"error": err.Error()}, "/account/security?error=mfa_current")
 			return
 		}
-		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "MFA tidak tersedia"}, "/account/security?error=mfa_setup")
+		a.respond(http.StatusServiceUnavailable, map[string]string{"error": "MFA not available"}, "/account/security?error=mfa_setup")
 		return
 	}
 	if a.acceptsHTML() {
@@ -323,7 +323,7 @@ func (a *AuthController) ConfirmMFAEnrollment() {
 		})
 		return
 	}
-	_ = a.JSON(http.StatusOK, map[string]any{"message": "MFA aktif", "recovery_codes": codes})
+	_ = a.JSON(http.StatusOK, map[string]any{"message": "MFA active", "recovery_codes": codes})
 }
 
 func (a *AuthController) DisableMFA() {
@@ -336,7 +336,7 @@ func (a *AuthController) DisableMFA() {
 		a.respond(http.StatusBadRequest, map[string]string{"error": err.Error()}, "/account/security?error=mfa_disable")
 		return
 	}
-	a.respond(http.StatusOK, map[string]string{"message": "MFA dinonaktifkan"}, "/account/security?notice=mfa_disabled")
+	a.respond(http.StatusOK, map[string]string{"message": "MFA disabled"}, "/account/security?notice=mfa_disabled")
 }
 
 func (a *AuthController) CreateAccessToken() {
@@ -361,7 +361,7 @@ func (a *AuthController) RevokeAccessToken() {
 		return
 	}
 	if err := a.service().RevokeAccessToken(userID, a.Request.FormValue("token")); err != nil {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Token tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid token"})
 		return
 	}
 	_ = a.JSON(http.StatusOK, map[string]string{"message": "Token dicabut"})
@@ -404,7 +404,7 @@ func (a *AuthController) CreatePermission() {
 func (a *AuthController) AssignUserGroup() {
 	userID, ok := a.pathUserID()
 	if !ok {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "ID user tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid user ID"})
 		return
 	}
 	if err := a.service().AddUserToGroup(userID, a.Request.FormValue("group")); err != nil {
@@ -417,7 +417,7 @@ func (a *AuthController) AssignUserGroup() {
 func (a *AuthController) RevokeUserGroup() {
 	userID, ok := a.pathUserID()
 	if !ok {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "ID user tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid user ID"})
 		return
 	}
 	if err := a.service().RemoveUserFromGroup(userID, a.Request.FormValue("group")); err != nil {
@@ -446,7 +446,7 @@ func (a *AuthController) RevokeGroupPermission() {
 func (a *AuthController) AssignUserPermission() {
 	userID, ok := a.pathUserID()
 	if !ok {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "ID user tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid user ID"})
 		return
 	}
 	if err := a.service().GrantPermissionToUser(userID, a.Request.FormValue("permission")); err != nil {
@@ -459,7 +459,7 @@ func (a *AuthController) AssignUserPermission() {
 func (a *AuthController) RevokeUserPermission() {
 	userID, ok := a.pathUserID()
 	if !ok {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "ID user tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid user ID"})
 		return
 	}
 	if err := a.service().RevokePermissionFromUser(userID, a.Request.FormValue("permission")); err != nil {
@@ -473,7 +473,7 @@ func (a *AuthController) StartOAuth() {
 	authURL, err := a.service().BeginOAuth(a.OAuthProvider, a.Writer, a.Request)
 	if err != nil {
 		slog.Error("OAuth start failed", "provider", a.OAuthProvider, "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "OAuth provider tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "OAuth provider not available"})
 		return
 	}
 	http.Redirect(a.Writer, a.Request, authURL, http.StatusTemporaryRedirect)
@@ -483,12 +483,12 @@ func (a *AuthController) OAuthCallback() {
 	user, err := a.service().OAuthCallback(a.OAuthProvider, a.Writer, a.Request)
 	if err != nil {
 		slog.Error("OAuth callback failed", "provider", a.OAuthProvider, "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusUnauthorized, map[string]string{"error": "Login OAuth gagal"})
+		_ = a.JSON(http.StatusUnauthorized, map[string]string{"error": "OAuth login failed"})
 		return
 	}
 	enabled, err := a.service().IsMFAEnabled(user.ID)
 	if err != nil {
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan MFA sementara tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "MFA service temporarily unavailable"})
 		return
 	}
 	if enabled {
@@ -523,7 +523,7 @@ func (a *AuthController) APIUser() {
 	}
 	user, err := a.service().GetUserByID(principal.UserID)
 	if err != nil {
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"})
 		return
 	}
 	_ = a.JSON(http.StatusOK, map[string]any{"id": user.ID, "name": user.Name, "email": user.Email})
@@ -538,7 +538,7 @@ func (a *AuthController) ShowSecurity() {
 	enabled, err := a.service().IsMFAEnabled(userID)
 	if err != nil {
 		slog.Error("MFA status lookup failed", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan MFA sementara tidak tersedia"})
+		_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "MFA service temporarily unavailable"})
 		return
 	}
 	_ = a.RenderView("security.html", map[string]any{
@@ -569,11 +569,11 @@ func (a *AuthController) authorizationFailure(operation string, err error) {
 	if strings.HasPrefix(message, "invalid ") ||
 		strings.Contains(message, "does not exist") ||
 		strings.Contains(message, "required") {
-		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Data grup atau permission tidak valid"})
+		_ = a.JSON(http.StatusBadRequest, map[string]string{"error": "Invalid group or permission data"})
 		return
 	}
 	slog.Error("Shield authorization management failed", "operation", operation, "request_id", system.RequestIDFromRequest(a.Request), "error", err)
-	_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan otorisasi sementara tidak tersedia"})
+	_ = a.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Authorization service temporarily unavailable"})
 }
 
 func (a *AuthController) service() *shield.Service {
@@ -625,15 +625,15 @@ func (a *AuthController) acceptsHTML() bool {
 func loginNotice(code string) string {
 	switch code {
 	case "registered":
-		return "Registrasi berhasil. Silakan login."
+		return "Registration successful. Please log in."
 	case "verified":
-		return "Email berhasil diverifikasi. Silakan login."
+		return "Email successfully verified. Please log in."
 	case "check_email":
 		return "Akun dibuat. Periksa email untuk verifikasi sebelum login."
 	case "email_sent":
-		return "Jika akun tersedia, instruksi akan dikirim melalui email."
+		return "If account exists, instructions will be sent via email."
 	case "password_reset":
-		return "Password berhasil diperbarui. Silakan login."
+		return "Password successfully updated. Please log in."
 	case "logged_out":
 		return "Anda telah logout."
 	case "email_retry":
@@ -654,9 +654,9 @@ func loginError(code string) string {
 	case "verification":
 		return "Verifikasi email diperlukan sebelum login."
 	case "unavailable":
-		return "Layanan sementara tidak tersedia. Coba lagi nanti."
+		return "Service temporarily unavailable. Please try again later."
 	case "mfa":
-		return "Kode autentikator tidak valid atau sesi MFA berakhir."
+		return "Invalid authenticator code or MFA session expired."
 	default:
 		return ""
 	}
@@ -665,9 +665,9 @@ func loginError(code string) string {
 func registrationError(code string) string {
 	switch code {
 	case "invalid":
-		return "Periksa kembali nama, email, dan password (12–72 byte)."
+		return "Please check name, email, and password (12–72 bytes)."
 	case "unavailable":
-		return "Registrasi sementara tidak tersedia. Coba lagi nanti."
+		return "Registration temporarily unavailable. Please try again later."
 	default:
 		return ""
 	}
@@ -676,9 +676,9 @@ func registrationError(code string) string {
 func resetError(code string) string {
 	switch code {
 	case "invalid":
-		return "Token reset tidak valid/kedaluwarsa atau password tidak memenuhi kebijakan."
+		return "Reset token invalid/expired or password does not meet policy."
 	case "unavailable":
-		return "Reset password sementara tidak tersedia. Coba lagi."
+		return "Password reset temporarily unavailable. Please try again."
 	default:
 		return ""
 	}
@@ -698,9 +698,9 @@ func securityError(code string) string {
 	case "mfa_confirm":
 		return "Kode authenticator salah atau enrollment kedaluwarsa. Mulai ulang setup MFA."
 	case "mfa_disable":
-		return "MFA tidak dapat dinonaktifkan. Pastikan kode authenticator/recovery valid."
+		return "MFA cannot be disabled. Ensure authenticator/recovery code is valid."
 	case "mfa_setup":
-		return "Setup MFA sementara tidak tersedia."
+		return "MFA setup temporarily unavailable."
 	default:
 		return ""
 	}

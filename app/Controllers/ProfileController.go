@@ -48,7 +48,7 @@ func (p *ProfileController) Show() {
 	}
 	message := ""
 	if p.Request.URL.Query().Get("avatar") == "updated" {
-		message = "Avatar berhasil diperbarui."
+		message = "Avatar successfully updated."
 	}
 	p.renderProfile(http.StatusOK, user, message)
 }
@@ -77,7 +77,7 @@ func (p *ProfileController) UpdateAvatar() {
 			return
 		}
 		slog.Error("profile: failed to inspect avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		p.renderProfile(http.StatusInternalServerError, user, "Avatar gagal diproses.")
+		p.renderProfile(http.StatusInternalServerError, user, "Avatar processing failed.")
 		return
 	}
 	storage := p.uploadStorage()
@@ -96,7 +96,7 @@ func (p *ProfileController) UpdateAvatar() {
 			return
 		}
 		slog.Error("profile: failed to save avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		p.renderProfile(http.StatusInternalServerError, user, "Avatar gagal disimpan.")
+		p.renderProfile(http.StatusInternalServerError, user, "Avatar save failed.")
 		return
 	}
 
@@ -109,14 +109,14 @@ func (p *ProfileController) UpdateAvatar() {
 			slog.Error("profile: failed to remove unreferenced avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", cleanupErr)
 		}
 		slog.Error("profile: failed to update user avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		p.renderProfile(http.StatusInternalServerError, user, "Avatar gagal disimpan.")
+		p.renderProfile(http.StatusInternalServerError, user, "Avatar save failed.")
 		return
 	}
 	if affected == 0 {
 		if cleanupErr := storage.Delete(filename); cleanupErr != nil && !errors.Is(cleanupErr, os.ErrNotExist) {
 			slog.Error("profile: failed to remove unreferenced avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", cleanupErr)
 		}
-		p.renderProfile(http.StatusNotFound, user, "Profil tidak ditemukan.")
+		p.renderProfile(http.StatusNotFound, user, "Profile not found.")
 		return
 	}
 
@@ -147,7 +147,7 @@ func (p *ProfileController) Avatar() {
 			return
 		}
 		slog.Error("profile: failed to open avatar", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		http.Error(p.Writer, "Avatar tidak tersedia", http.StatusInternalServerError)
+		http.Error(p.Writer, "Avatar not available", http.StatusInternalServerError)
 		return
 	}
 	defer file.Close()
@@ -155,7 +155,7 @@ func (p *ProfileController) Avatar() {
 	info, err := file.Stat()
 	if err != nil {
 		slog.Error("profile: failed to read avatar metadata", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		http.Error(p.Writer, "Avatar tidak tersedia", http.StatusInternalServerError)
+		http.Error(p.Writer, "Avatar not available", http.StatusInternalServerError)
 		return
 	}
 	if !info.Mode().IsRegular() {
@@ -177,7 +177,7 @@ func (p *ProfileController) currentUser() (int, *system.DB, map[string]any, bool
 	userIDValue, exists, err := system.DefaultServerSessions().Get(p.Request, "user_id")
 	if err != nil {
 		slog.Error("profile: session unavailable", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		_ = p.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Layanan sementara tidak tersedia"})
+		_ = p.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Service temporarily unavailable"})
 		return 0, nil, nil, false
 	}
 	userID, err := strconv.Atoi(userIDValue)
@@ -189,17 +189,17 @@ func (p *ProfileController) currentUser() (int, *system.DB, map[string]any, bool
 	db, err := system.DefaultDBContext(p.Request.Context())
 	if err != nil {
 		slog.Error("profile: database unavailable", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		_ = p.JSON(http.StatusInternalServerError, map[string]string{"error": "Layanan sementara tidak tersedia"})
+		_ = p.JSON(http.StatusInternalServerError, map[string]string{"error": "Service temporarily unavailable"})
 		return 0, nil, nil, false
 	}
 	rows, err := db.Table("users").Select("id", "avatar_filename").Where("id", userID).Limit(1).Get()
 	if err != nil {
 		slog.Error("profile: user lookup failed", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
-		_ = p.JSON(http.StatusInternalServerError, map[string]string{"error": "Layanan sementara tidak tersedia"})
+		_ = p.JSON(http.StatusInternalServerError, map[string]string{"error": "Service temporarily unavailable"})
 		return 0, nil, nil, false
 	}
 	if len(rows) == 0 {
-		_ = p.JSON(http.StatusNotFound, map[string]string{"error": "Profil tidak ditemukan"})
+		_ = p.JSON(http.StatusNotFound, map[string]string{"error": "Profile not found"})
 		return 0, nil, nil, false
 	}
 	return userID, db, rows[0], true

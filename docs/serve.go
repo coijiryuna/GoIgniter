@@ -12,3 +12,8 @@ var content embed.FS
 func ServeIndex(writer http.ResponseWriter, request *http.Request) {
 	http.ServeFileFS(writer, request, content, "index.html")
 }
+
+// ServeIndonesian serves the Indonesian version of the documentation.
+func ServeIndonesian(writer http.ResponseWriter, request *http.Request) {
+	http.ServeFileFS(writer, request, content, "index_id.html")
+}

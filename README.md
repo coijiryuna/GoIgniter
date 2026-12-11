@@ -49,6 +49,17 @@ go run main.go
 
 Access in browser: `http://localhost:8080/`
 
+### Live Reload (Development)
+
+Install [air](https://github.com/air-verse/air) for automatic rebuild and restart on file changes:
+
+```bash
+go install github.com/air-verse/air@latest
+air
+```
+
+Configuration is in `.air.toml`. Templates and static files are watched; Go files trigger rebuild.
+
 ## CLI: Creating a New Controller
 
 ```bash
