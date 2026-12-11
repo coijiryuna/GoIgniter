@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-//go:embed index.html
+//go:embed index.html index_id.html
 var content embed.FS
 
 // ServeIndex serves the embedded project documentation.
