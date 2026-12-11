@@ -139,9 +139,40 @@ if cfg.Database.Configured {
 }
 ```
 
-Database configuration reads keys `database.default.DBDriver`, `database.default.hostname`, `database.default.database`, `database.default.username`, `database.default.password`, `database.default.port` from `.env`. These keys take priority; `DB_DRIVER` and `DB_SOURCE` are only used when CI4-style database configuration is incomplete. The application does not use hardcoded default database credentials.
+Database configuration reads keys 
+```key
+database.default.DBDriver, 
+database.default.hostname, 
+database.default.database, 
+database.default.username, 
+database.default.password, 
+database.default.port
+```
+from `.env`. These keys take priority; `DB_DRIVER` and `DB_SOURCE` are only used when CI4-style database configuration is incomplete. The application does not use hardcoded default database credentials.
 
-`app.baseURL` determines the listen address if the URL includes a port. Use `APP_ADDR` to explicitly override the listen address, e.g. `:8080`. Set `CI_ENVIRONMENT=production` to cache parsed template results; development mode (default) re-reads templates on every request. Database pool, session lifetime, rate limit, and server timeout can be configured via `.env` keys `database.default.max_open_conns`, `database.default.max_idle_conns`, `database.default.conn_max_lifetime_seconds`, `session.expiration`, `session.cookie_secure`, `security.rate_limit_login`, `security.rate_limit_register`, `security.rate_limit_window_seconds`, `security.rate_limit_avatar`, `server.*_timeout_seconds`. `server.shutdown_timeout_seconds` limits time to complete active requests when the process receives SIGINT or SIGTERM. Each request produces a structured JSON log to stdout including server-generated request ID, method, path without query string, status, byte count, and duration. Request ID is also available in response header `X-Request-ID`. Optional Redis session uses `session.driver=Redis`, `session.redis_addr`, `session.redis_password`, `session.redis_db`, `session.redis_prefix`. With `session.driver = Memory` in active `.env`, memory backend is still used. To share rate limit and login cooldown across instances, set `security.shared_state=Redis`; Memory backend remains default. Security store uses the same Redis connection configuration (`session.redis_addr`, `session.redis_password`, `session.redis_db`) with optional prefix `security.redis_prefix`. If the selected Redis is unavailable, startup or related request fails explicitly; protection is not silently downgraded to memory. Cache uses `cache.driver=Memory` by default; choose `Redis` for shared cache with keys `cache.redis_addr`, `cache.redis_password`, `cache.redis_db`, and `cache.redis_prefix` (address/password/database fall back to `session.redis_*` configuration). For applications, create cache with `cfg.Cache.New()` so backend selection comes from typed configuration. `system.NewCacheFromEnv()` is retained only for compatibility with older callers. Cache values are serialized as JSON, TTL must be positive, and operations report backend/serialization errors.
+`app.baseURL` determines the listen address if the URL includes a port. Use `APP_ADDR` to explicitly override the listen address, e.g. `:8080`. Set `CI_ENVIRONMENT=production` to cache parsed template results; development mode (default) re-reads templates on every request. Database pool, session lifetime, rate limit, and server timeout can be configured via `.env` keys 
+```key
+database.default.max_open_conns, 
+database.default.max_idle_conns, 
+database.default.conn_max_lifetime_seconds, 
+session.expiration, session.cookie_secure, 
+security.rate_limit_login, 
+security.rate_limit_register, 
+security.rate_limit_window_seconds, 
+security.rate_limit_avatar, 
+server.*_timeout_seconds. 
+server.shutdown_timeout_seconds 
+```
+limits time to complete active requests when the process receives SIGINT or SIGTERM. Each request produces a structured JSON log to stdout including server-generated request ID, method, path without query string, status, byte count, and duration. Request ID is also available in response header `X-Request-ID`. Optional Redis session uses
+```
+ session.driver=Redis, 
+ session.redis_addr, 
+ session.redis_password, 
+ session.redis_db, 
+ session.redis_prefix
+ ```
+ 
+ With `session.driver = Memory` in active `.env`, memory backend is still used. To share rate limit and login cooldown across instances, set `security.shared_state=Redis`; Memory backend remains default. Security store uses the same Redis connection configuration (`session.redis_addr`, `session.redis_password`, `session.redis_db`) with optional prefix `security.redis_prefix`. If the selected Redis is unavailable, startup or related request fails explicitly; protection is not silently downgraded to memory. Cache uses `cache.driver=Memory` by default; choose `Redis` for shared cache with keys `cache.redis_addr`, `cache.redis_password`, `cache.redis_db`, and `cache.redis_prefix` (address/password/database fall back to `session.redis_*` configuration). For applications, create cache with `cfg.Cache.New()` so backend selection comes from typed configuration. `system.NewCacheFromEnv()` is retained only for compatibility with older callers. Cache values are serialized as JSON, TTL must be positive, and operations report backend/serialization errors.
 
 Profile avatar is available at `/profile`; JPEG/PNG uploads up to 5 MiB are stored outside `public/` (default `writable/uploads/avatars`), limited to 4096x4096 dimensions, and served through an authenticated route. Run `go run main.go migrate` to add the `avatar_filename` column before using this feature; storage directory can be changed via `security.avatar_upload_dir`.
 
