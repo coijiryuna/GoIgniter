@@ -1,11 +1,11 @@
 # GoIgniter
 
-GoIgniter adalah web framework mandiri yang mengadopsi arsitektur, kemudahan penggunaan, dan pola MVC milik CodeIgniter 4, namun dibangun sepenuhnya menggunakan bahasa Go (mengutamakan standard library `net/http` dan `html/template`).
+GoIgniter is a standalone web framework that adopts the architecture, ease of use, and MVC patterns of CodeIgniter 4, but is built entirely in Go (prioritizing the standard library `net/http` and `html/template`).
 
-Panduan HTML terpadu untuk framework GoIgniter, database, dan Shield tersedia di
+Unified HTML guide for GoIgniter, database, and Shield is available at
 [docs/index.html](./docs/index.html).
 
-## Struktur Folder
+## Folder Structure
 
 ```
 GoIgniter/
@@ -33,7 +33,7 @@ GoIgniter/
 └── .env
 ```
 
-## Instalasi
+## Installation
 
 ```bash
 git clone https://github.com/coijiryuna/GoIgniter
@@ -41,23 +41,23 @@ cd GoIgniter
 go mod tidy
 ```
 
-## Menjalankan Aplikasi
+## Running the Application
 
 ```bash
 go run main.go
 ```
 
-Akses di browser: `http://localhost:8080/`
+Access in browser: `http://localhost:8080/`
 
-## CLI: Membuat Controller Baru
+## CLI: Creating a New Controller
 
 ```bash
-go run main.go make:controller NamaController
+go run main.go make:controller ControllerName
 ```
 
-File controller baru akan dibuat otomatis di `app/Controllers/NamaController.go`.
+New controller file will be created automatically in `app/Controllers/ControllerName.go`.
 
-CLI lain:
+Other CLI commands:
 
 ```bash
 go run main.go make:entity Product
@@ -74,60 +74,31 @@ go run main.go db:seed
 go run main.go db:seed UserSeeder
 ```
 
-Seeder SQL disimpan di `database/seeders/`. `db:seed` menjalankan semua file
-`.sql` secara urut; nama seeder opsional membatasi eksekusi ke satu file.
-Seeder tidak dicatat sebagai sudah berjalan, sehingga dapat dijalankan ulang:
-buat operasi seed idempotent (misalnya dengan unique key dan upsert).
+SQL seeders are stored in `database/seeders/`. `db:seed` runs all `.sql` files in order; optional seeder name limits execution to one file. Seeders are not tracked as having been run, so they can be executed repeatedly: make seed operations idempotent (e.g., with unique keys and upserts).
 
-`routes` menampilkan method, path, dan nama seluruh route terdaftar.
-`config:validate` memuat dan memvalidasi seluruh konfigurasi environment tanpa
-memulai server. Generator filter dan command menolak nama tidak valid atau file
-yang sudah ada.
+`routes` displays method, path, and name of all registered routes. `config:validate` loads and validates all environment configuration without starting the server. Filter and command generators reject invalid names or existing files.
 
 ## Localization/i18n
 
-`system.NewTranslator(fallback)` membuat translator key-based yang aman untuk
-penggunaan bersamaan. Daftarkan pesan dengan `Add(locale, messages)`, lalu baca
-dengan `T(locale, key, args...)`. Locale seperti `id-ID` dinormalisasi menjadi
-`id`; key yang tidak tersedia memakai fallback, lalu mengembalikan key.
+`system.NewTranslator(fallback)` creates a thread-safe key-based translator. Register messages with `Add(locale, messages)`, then read with `T(locale, key, args...)`. Locales like `id-ID` are normalized to `id`; missing keys use fallback, then return the key.
 
-Migration runner mendukung file SQL generik serta varian per driver. File
-`NamaMigration.postgres.sql` dipilih untuk PostgreSQL jika tersedia; jika tidak,
-runner menggunakan `NamaMigration.sql`. Rollback PostgreSQL dapat memakai
-`NamaMigration.down.postgres.sql`, dengan fallback ke `NamaMigration.down.sql`.
-Migrations `001` dan `002` menyediakan SQL PostgreSQL khusus; migration avatar
-`003` memakai SQL yang sama untuk MySQL dan PostgreSQL. Pada PostgreSQL,
-`updated_at` tidak mendapat perilaku otomatis MySQL; endpoint aplikasi yang
-mengubah user menetapkan timestamp tersebut secara eksplisit.
+Migration runner supports generic SQL files and per-driver variants. `MigrationName.postgres.sql` is selected for PostgreSQL if available; otherwise, runner uses `MigrationName.sql`. PostgreSQL rollback can use `MigrationName.down.postgres.sql`, with fallback to `MigrationName.down.sql`. Migrations `001` and `002` provide PostgreSQL-specific SQL; avatar migration `003` uses the same SQL for MySQL and PostgreSQL. On PostgreSQL, `updated_at` does not get MySQL's automatic behavior; application endpoints that modify users set the timestamp explicitly.
 
-Error handler aplikasi memulihkan panic pada HTTP handler, mencatat stack trace
-beserta request ID ke logger, dan memakai respons generik pada production.
-Set `CI_ENVIRONMENT=development` untuk menyertakan diagnostik pada halaman/API
-error lokal; jangan gunakan mode development di production. Error 404/405
-menggunakan renderer yang sama, dengan HTML untuk browser dan JSON untuk client
-yang meminta JSON.
+Application error handler recovers panics in HTTP handlers, logs stack trace with request ID to logger, and uses generic response in production. Set `CI_ENVIRONMENT=development` to include diagnostics on local error pages/API; do not use development mode in production. 404/405 errors use the same renderer, with HTML for browsers and JSON for clients requesting JSON.
 
-Pada mode development, debug toolbar disisipkan pada respons HTML sukses
-berukuran hingga 2 MiB. Toolbar menampilkan route, filter, request ID, durasi,
-heap proses, dan timing query database tanpa parameter SQL. Untuk mencatat query,
-gunakan handle request-scoped melalui `DefaultDBContext(request.Context())`
-atau `db.WithContext(request.Context())`. Toolbar tidak aktif di luar mode debug
-dan tidak disisipkan ke respons streaming.
+In development mode, debug toolbar is injected into successful HTML responses up to 2 MiB. Toolbar displays route, filter, request ID, duration, process heap, and database query timing without SQL parameters. To record queries, use request-scoped handle via `DefaultDBContext(request.Context())` or `db.WithContext(request.Context())`. Toolbar is not active outside debug mode and not injected into streaming responses.
 
-## Konfigurasi (.env)
+## Configuration (.env)
 
-Saat aplikasi dijalankan dari root project, loader di `app/Config` memuat
-konfigurasi aktif dari `.env`. `.env.example` hanya berfungsi sebagai referensi
-dan tidak dibaca oleh aplikasi. Environment variable dari process/OS yang sudah
-terpasang tetap memiliki prioritas atas nilai di file `.env`.
+When the application runs from the project root, the loader in `app/Config` loads active configuration from `.env`. `.env.example` serves only as a reference and is not read by the application. Environment variables already set in the process/OS take priority over values in `.env` file.
 
-### Struktur konfigurasi aplikasi
+### Application Configuration Structure
 
-Pengaturan aplikasi dikelompokkan di `app/Config`:
+Application settings are grouped in `app/Config`:
 
-```text
+```
 app/Config/
-├── Config.go     # pemuatan .env, environment override, dan komposisi config
+├── Config.go     # .env loading, environment override, and config composition
 ├── Server.go
 ├── Database.go
 ├── Session.go
@@ -136,21 +107,15 @@ app/Config/
 └── Routes.go
 ```
 
-`main.go` memuat konfigurasi sekali saat startup, lalu mengirim opsi bertipe ke
-API `system`. Paket `system` menyediakan perilaku dan opsi generik, bukan tempat
-untuk menyimpan nilai khusus aplikasi. Untuk menambahkan pengaturan baru yang
-masih memakai kemampuan yang tersedia:
+`main.go` loads configuration once at startup, then passes typed options to `system` API. The `system` package provides generic behavior and options, not a place to store application-specific values. To add new settings that still use available capabilities:
 
-1. Tambahkan field dan parser di file bagian `app/Config` terkait.
-2. Masukkan hasilnya ke `Config` dan `LoadFromEnvironment()` di
-   `app/Config/Config.go`.
-3. Tambahkan tes validasi/default dan dokumentasikan key-nya di `.env.example`.
+1. Add field and parser in the relevant `app/Config` file.
+2. Include the result in `Config` and `LoadFromEnvironment()` in `app/Config/Config.go`.
+3. Add validation/default tests and document the key in `.env.example`.
 
-Ubah `system` hanya sekali jika fitur baru memang membutuhkan API/kemampuan
-framework baru; nilai aplikasi dan pemetaan `.env` berikutnya tetap dikelola di
-`app/Config`.
+Modify `system` only once if the new feature genuinely requires new framework API/capability; application values and subsequent `.env` mapping remain managed in `app/Config`.
 
-Contoh memakai cache dari konfigurasi aplikasi:
+Example using cache from application configuration:
 
 ```go
 cfg, err := config.Load()
@@ -164,8 +129,7 @@ if err != nil {
 defer appCache.Close()
 ```
 
-Saat menggunakan `DefaultDB`, pasang pool yang sudah dipetakan dari konfigurasi
-sebelum controller mengaksesnya:
+When using `DefaultDB`, attach the pool mapped from configuration before controllers access it:
 
 ```go
 if cfg.Database.Configured {
@@ -175,91 +139,17 @@ if cfg.Database.Configured {
 }
 ```
 
-Konfigurasi database membaca key 
-```key
-----
-`database.default.DBDriver`,
-`database.default.hostname`, 
-`database.default.database`,
-`database.default.username`, 
-`database.default.password`,
-`database.default.port` 
-----
-```
-dari `.env`. Key tersebut diprioritaskan; `DB_DRIVER`
-dan `DB_SOURCE` hanya digunakan bila konfigurasi database bergaya CI4 tidak
-lengkap. Aplikasi tidak memakai kredensial database default yang di-hardcode.
+Database configuration reads keys `database.default.DBDriver`, `database.default.hostname`, `database.default.database`, `database.default.username`, `database.default.password`, `database.default.port` from `.env`. These keys take priority; `DB_DRIVER` and `DB_SOURCE` are only used when CI4-style database configuration is incomplete. The application does not use hardcoded default database credentials.
 
-`app.baseURL` menentukan alamat listen jika URL menyertakan port. Gunakan
-`APP_ADDR` untuk override alamat listen secara eksplisit, misalnya `:8080`.
-Set `CI_ENVIRONMENT=production` untuk menyimpan template hasil parse di cache;
-mode development (default) membaca ulang template pada setiap request.
-Pool database, masa hidup session, rate limit, dan timeout server dapat
-diatur dengan key 
-```key
-----
-`database.default.max_open_conns`,
-`database.default.max_idle_conns`,
-`database.default.conn_max_lifetime_seconds`, 
-`session.expiration`,
-`session.cookie_secure`, 
-`security.rate_limit_login`,
-`security.rate_limit_register`,
-`security.rate_limit_window_seconds`,
-`security.rate_limit_avatar`,  
-`server.*_timeout_seconds`.
-`server.shutdown_timeout_seconds` 
-----
-```
-membatasi waktu untuk menyelesaikan request
-aktif saat proses menerima SIGINT atau SIGTERM. Setiap request menghasilkan
-log JSON terstruktur ke stdout yang mencakup request ID buatan server, method,
-path tanpa query string, status, jumlah byte, dan durasi. Request ID juga
-tersedia di header respons `X-Request-ID`. Session Redis
-opsional menggunakan
-```
-`session.driver=Redis`, 
-`session.redis_addr`, 
-`session.redis_password`,
-`session.redis_db`,
-`session.redis_prefix`. 
-```
-Nilai `session.driver = Memory` pada `.env` aktif
-tetap memakai backend memory.
-Untuk berbagi rate limit dan cooldown login antar-instance, atur
-`security.shared_state=Redis`; backend Memory tetap menjadi default. Store
-keamanan memakai koneksi Redis yang sama konfigurasinya (`session.redis_addr`,
-`session.redis_password`, `session.redis_db`) dengan prefix opsional
-`security.redis_prefix`. Jika Redis yang dipilih tidak tersedia, startup atau
-request terkait gagal secara eksplisit; proteksi tidak dialihkan diam-diam ke
-memory. Cache menggunakan `cache.driver=Memory` secara default; pilih `Redis`
-untuk shared cache dengan key `cache.redis_addr`, `cache.redis_password`,
-`cache.redis_db`, dan `cache.redis_prefix` (alamat/password/database memakai
-konfigurasi `session.redis_*` sebagai fallback). Untuk aplikasi, buat cache
-dengan `cfg.Cache.New()` agar pilihan backend berasal dari konfigurasi bertipe.
-`system.NewCacheFromEnv()` dipertahankan hanya untuk kompatibilitas pemanggil lama.
-Nilai cache diserialisasi sebagai JSON, TTL harus positif, dan operasi
-melaporkan error backend/serialisasi.
+`app.baseURL` determines the listen address if the URL includes a port. Use `APP_ADDR` to explicitly override the listen address, e.g. `:8080`. Set `CI_ENVIRONMENT=production` to cache parsed template results; development mode (default) re-reads templates on every request. Database pool, session lifetime, rate limit, and server timeout can be configured via `.env` keys `database.default.max_open_conns`, `database.default.max_idle_conns`, `database.default.conn_max_lifetime_seconds`, `session.expiration`, `session.cookie_secure`, `security.rate_limit_login`, `security.rate_limit_register`, `security.rate_limit_window_seconds`, `security.rate_limit_avatar`, `server.*_timeout_seconds`. `server.shutdown_timeout_seconds` limits time to complete active requests when the process receives SIGINT or SIGTERM. Each request produces a structured JSON log to stdout including server-generated request ID, method, path without query string, status, byte count, and duration. Request ID is also available in response header `X-Request-ID`. Optional Redis session uses `session.driver=Redis`, `session.redis_addr`, `session.redis_password`, `session.redis_db`, `session.redis_prefix`. With `session.driver = Memory` in active `.env`, memory backend is still used. To share rate limit and login cooldown across instances, set `security.shared_state=Redis`; Memory backend remains default. Security store uses the same Redis connection configuration (`session.redis_addr`, `session.redis_password`, `session.redis_db`) with optional prefix `security.redis_prefix`. If the selected Redis is unavailable, startup or related request fails explicitly; protection is not silently downgraded to memory. Cache uses `cache.driver=Memory` by default; choose `Redis` for shared cache with keys `cache.redis_addr`, `cache.redis_password`, `cache.redis_db`, and `cache.redis_prefix` (address/password/database fall back to `session.redis_*` configuration). For applications, create cache with `cfg.Cache.New()` so backend selection comes from typed configuration. `system.NewCacheFromEnv()` is retained only for compatibility with older callers. Cache values are serialized as JSON, TTL must be positive, and operations report backend/serialization errors.
 
-Avatar profil tersedia di `/profile`; unggahan JPEG/PNG maksimal 5 MiB
-disimpan di luar `public/` (default `writable/uploads/avatars`), dibatasi
-dimensi 4096x4096, dan dilayani melalui route yang memerlukan autentikasi.
-Jalankan `go run main.go migrate`
-untuk menambahkan kolom `avatar_filename` sebelum menggunakan fitur ini;
-direktori penyimpanan dapat diubah lewat `security.avatar_upload_dir`.
+Profile avatar is available at `/profile`; JPEG/PNG uploads up to 5 MiB are stored outside `public/` (default `writable/uploads/avatars`), limited to 4096x4096 dimensions, and served through an authenticated route. Run `go run main.go migrate` to add the `avatar_filename` column before using this feature; storage directory can be changed via `security.avatar_upload_dir`.
 
-Endpoint GET/HEAD `/healthz` melaporkan liveness proses dan `/readyz` menjalankan
-readiness checks yang terdaftar pada `App`. Entrypoint utama otomatis memeriksa
-database jika konfigurasi driver database tersedia; kegagalan memberi HTTP 503
-dengan body generik. Check dibatasi `server.readiness_check_timeout_seconds`
-(default 2 detik). Metrik Prometheus sederhana di `/metrics` tidak aktif secara
-default; aktifkan dengan `server.metrics_enabled=true`. Metrik hanya memakai
-label method/status (tanpa path atau data pengguna). Batasi akses endpoint
-metrics melalui firewall atau reverse proxy di production.
+GET/HEAD endpoints `/healthz` report process liveness and `/readyz` runs registered readiness checks on `App`. Main entrypoint automatically checks database if database driver configuration is available; failure returns HTTP 503 with generic body. Checks are limited by `server.readiness_check_timeout_seconds` (default 2 seconds). Simple Prometheus metrics at `/metrics` are not active by default; enable with `server.metrics_enabled=true`. Metrics only use method/status labels (no path or user data). Restrict metrics endpoint access via firewall or reverse proxy in production.
 
 ## Routing
 
-Daftarkan rute di `app/Config/Routes.go`:
+Register routes in `app/Config/Routes.go`:
 
 ```go
 func Routes(router *system.Router) {
@@ -269,7 +159,7 @@ func Routes(router *system.Router) {
         home.Index()
     })
     router.Post("/users", func(base *system.BaseController) {
-        _ = base.JSON(201, map[string]string{"message": "User dibuat"})
+        _ = base.JSON(201, map[string]string{"message": "User created"})
     }, "auth")
 }
 ```
@@ -285,7 +175,7 @@ func (h *HomeController) Index() {
     data := struct {
         Title   string
         Message string
-    }{Title: "Selamat Datang", Message: "GoIgniter berjalan."}
+    }{Title: "Welcome", Message: "GoIgniter is running."}
     _ = h.RenderView("welcome.html", data)
 }
 ```
@@ -298,648 +188,48 @@ rows, _ := db.Table("users").Where("id", 1).Get()
 db.Table("users").Insert(map[string]any{"name": "Budi", "email": "budi@example.com"})
 ```
 
-Driver yang saat ini terdaftar: MySQL (`github.com/go-sql-driver/mysql`) dan PostgreSQL (`github.com/lib/pq`). Query Builder dan migration runner memilih placeholder serta migration SQL sesuai driver.
+Currently registered drivers: MySQL (`github.com/go-sql-driver/mysql`) and PostgreSQL (`github.com/lib/pq`). Query Builder and migration runner select placeholders and migration SQL based on driver.
 
 ## Filters / Middleware
 
-`app/Config/Filters.go` berperan seperti konfigurasi Filters CI4: `Aliases`
-mendaftarkan nama filter yang dapat dipakai rute, sedangkan `GlobalBefore` dan
-`GlobalAfter` menentukan filter yang berlaku untuk semua rute pada fase masing-masing.
-Filter bawaan mencakup `auth`, `csrf`, `security-headers`, dan rate limit.
-Tambahkan alias di `DefaultFilters` untuk mendaftarkan filter aplikasi baru.
-Rute tetap merujuk alias, misalnya `router.Post("/users", handler, "auth")`.
+`app/Config/Filters.go` serves like CI4 Filters configuration: `Aliases` registers filter names that can be used by routes, while `GlobalBefore` and `GlobalAfter` determine filters applied to all routes in their respective phases. Built-in filters include `auth`, `csrf`, `security-headers`, and rate limit. Add alias in `DefaultFilters` to register new application filters. Routes still reference aliases, e.g. `router.Post("/users", handler, "auth")`.
 
-CORS didaftarkan sebagai filter global jika `security.cors_origins` diisi.
-Gunakan origin eksplisit, khususnya saat credentials diaktifkan. CSP dapat
-diubah lewat `security.content_security_policy`. Kebijakan avatar (ukuran,
-dimensi, jumlah piksel, dan MIME JPEG/PNG yang diizinkan) diatur lewat
-`security.avatar_*`; batas body multipart harus lebih besar dari batas ukuran
-avatar. Daftarkan `security.trusted_proxies` sebagai daftar CIDR hanya untuk
-proxy yang Anda kendalikan.
+CORS is registered as a global filter if `security.cors_origins` is set. Use explicit origins, especially when credentials are enabled. CSP can be changed via `security.content_security_policy`. Avatar policy (size, dimensions, pixel count, and allowed JPEG/PNG MIME) is configured via `security.avatar_*`; multipart body limit must be larger than avatar size limit. Register `security.trusted_proxies` as a CIDR list only for proxies you control.
 
-## Fitur Tambahan
+CSRF validates state-changing requests like POST, PUT, PATCH, and DELETE. Server-side session supports expiry and session ID rotation on login.
 
-- **Entity Classes**: `system.BaseEntity` — Fill, Hydrate, Get, Set, ToMap, dan change tracking
-- **Model Classes**: `system.BaseModel` — Find, FindAll, Save, Update, dan Delete
-- **Migration CLI**: `migrate`, `migrate:rollback`, dan `make:migration`
-- **CSRF**: filter token untuk request POST/PUT/PATCH/DELETE
-- **Session**: session server-side dengan expiry dan rotasi session ID ketika login
-- **Session backend**: Memory default, Redis optional melalui `.env`
-- **Rate limiting**: batas request login, registrasi, dan unggah avatar per IP
-- **Account cooldown**: blok sementara percobaan login gagal; Memory default, Redis dapat dibagi antar-instance
-- **Security headers**: CSP, frame protection, nosniff, HSTS pada HTTPS
-- **DB pool**: pool koneksi default terpusat dan dapat dikonfigurasi melalui `.env`
-- **Template rendering**: cache template hasil parse hanya pada production
-- **Operasional HTTP**: log JSON per request, request ID server-side, status/latency/bytes, dan graceful shutdown pada SIGINT/SIGTERM
-- **Health dan metrics**: `/healthz`, `/readyz`, readiness checks, serta endpoint Prometheus opt-in
-- **Routing**: PATCH/HEAD/OPTIONS, named routes, URL generation, automatic OPTIONS, dan 405 dengan header `Allow`
-- **Query Builder**: transaksi, INNER/LEFT JOIN, pagination maksimal 1000 baris, placeholder dan quoting sesuai MySQL/PostgreSQL
-- **Entity CRUD**: model dapat hydrate entity dan memperbarui hanya field yang berubah melalui `Fill`/`Set`
-- **Template composition**: layout, view, dan partial bernama dengan validasi traversal/symlink
-- **Storage abstraction**: interface `UploadStorage` dan private local backend dengan random filename
-- **Testing**: HTTP test client in-process, opt-in database integration tests, dan benchmark router/template/pool
-- **Migration safety**: migration dan rollback menggunakan transaction (perhatikan batasan DDL MySQL)
-- **Validation**: `system.NewValidator().ValidateRequest(...)` untuk form URL-encoded, multipart, dan JSON (batas body 1 MiB); `Result()` memberi pesan konsisten berbentuk `form` dan `fields`. Mendukung Required, Email, MinLen/MaxLen, MinBytes/MaxBytes, In, Numeric, URL, dan Matches.
-- **Upload helper**: `system.SaveUploadedFile()` — MIME allowlist, size cap, nama acak, storage di luar `public/`
-- **Cache**: `cfg.Cache.New()` — konfigurasi app bertipe dengan backend Memory/Redis; cache memakai JSON, TTL, dan error eksplisit
+## Additional Features
+
+- **Entity Classes**: `system.BaseEntity` — Fill, Hydrate, Get, Set, ToMap, and change tracking
+- **Model Classes**: `system.BaseModel` — Find, FindAll, Save, Update, and Delete
+- **Migration CLI**: `migrate`, `migrate:rollback`, and `make:migration`
+- **CSRF**: token filter for POST/PUT/PATCH/DELETE requests
+- **Session**: server-side session with expiry and session ID rotation on login
+- **Session backend**: Memory default, Redis optional via `.env`
+- **Rate limiting**: request limits for login, registration, and avatar upload per IP
+- **Account cooldown**: temporary block on failed login attempts; Memory default, Redis can be shared across instances
+- **Security headers**: CSP, frame protection, nosniff, HSTS on HTTPS
+- **DB pool**: centralized configurable connection pool via `.env`
+- **Template rendering**: cache parsed template results only in production
+- **HTTP operations**: JSON log per request, server-side request ID, status/latency/bytes, and graceful shutdown on SIGINT/SIGTERM
+- **Health and metrics**: `/healthz`, `/readyz`, readiness checks, and opt-in Prometheus endpoint
+- **Routing**: PATCH/HEAD/OPTIONS, named routes, URL generation, automatic OPTIONS, and 405 with `Allow` header
+- **Query Builder**: transactions, INNER/LEFT JOIN, pagination max 1000 rows, placeholders and quoting per MySQL/PostgreSQL
+- **Entity CRUD**: model can hydrate entity and update only changed fields via `Fill`/`Set`
+- **Template composition**: layout, view, and named partials with traversal/symlink validation
+- **Storage abstraction**: `UploadStorage` interface and private local backend with random filename
+- **Testing**: in-process HTTP test client, opt-in database integration tests, and router/template/pool benchmarks
+- **Migration safety**: migration and rollback use transactions (note MySQL DDL limitations)
+- **Validation**: `system.NewValidator().ValidateRequest(...)` for URL-encoded form, multipart, and JSON (1 MiB body limit); `Result()` provides consistent messages in `form` and `fields` format. Supports Required, Email, MinLen/MaxLen, MinBytes/MaxBytes, In, Numeric, URL, and Matches.
+- **Upload helper**: `system.SaveUploadedFile()` — MIME allowlist, size cap, random name, storage outside `public/`
+- **Cache**: `cfg.Cache.New()` — typed app configuration with Memory/Redis backend; cache uses JSON, TTL, and explicit errors
 - **Security**: `system.NewSecurity(tokenName, headerName, expires)` — CSRF token & security headers
-
-Contoh cache terkonfigurasi dari `cfg` hasil `config.Load()`:
-
-```go
-cache, err := cfg.Cache.New()
-if err != nil {
-    return err
-}
-defer cache.Close()
-
-if err := cache.Set("user:42", user, 5*time.Minute); err != nil {
-    return err
-}
-var cachedUser User
-found, err := cache.GetInto("user:42", &cachedUser)
-```
-
-## Response Cache (HTTP)
-
-Middleware cache untuk respons HTTP dengan ETag dan Cache-Control:
-
-```go
-if cfg.ResponseCache.Enabled {
-    store, err := cfg.ResponseCache.NewStore()
-    if err != nil {
-        return err
-    }
-    cache := system.NewResponseCache(store, cfg.ResponseCache.TTL)
-    app.Router.Use(cache.Middleware)
-}
-```
-
-Middleware hanya meng-cache GET dan HEAD requests. Mendukung conditional requests via `If-None-Match` (ETag) dan `If-Modified-Since`. Response cache menggunakan Cache-Control header yang dapat disetel per-response:
-
-```go
-system.CacheFor(w, 3600)        // public, max-age=3600
-system.PrivateCacheFor(w, 600)  // private, max-age=600
-system.NoCache(w)              // no-store, no-cache, must-revalidate
-```
-
-## Event System
-
-Event dispatcher thread-safe untuk mengurangi coupling antar fitur:
-
-```go
-// Register handler
-system.Listen("user.created", func(e system.Event) {
-    data := e.Data.(system.ModelEventData)
-    log.Println("User created:", data.ID)
-})
-
-// Dispatch event
-system.Dispatch(system.Event{
-    Name: "user.created",
-    Data: system.ModelEventData{Table: "users", ID: 42},
-})
-
-// One-time handler
-system.ListenOnce("app.ready", func(e system.Event) {
-    log.Println("App is ready")
-})
-```
-
-Model events otomatis di-dispatch oleh BaseModel: `model.creating`, `model.created`, `model.updating`, `model.updated`, `model.deleting`, `model.deleted`.
-
-## Job Queue & Scheduler
-
-Background job processing dengan worker pool dan retry logic:
-
-```go
-if cfg.Queue.Enabled {
-    queue, _ := cfg.Queue.NewJobQueue()
-    queue.RegisterHandler("send-email", func(ctx context.Context, job *system.Job) error {
-        var payload EmailPayload
-        json.Unmarshal(job.Payload, &payload)
-        return sendEmail(payload)
-    })
-    queue.Start()
-    defer queue.Stop()
-
-    // Enqueue job
-    job, _ := queue.Enqueue("send-email", EmailPayload{To: "user@example.com"})
-
-    // Schedule job for later
-    queue.Schedule("send-email", payload, time.Now().Add(1*time.Hour))
-}
-```
-
-Scheduler untuk recurring jobs:
-
-```go
-if cfg.Queue.Scheduler.Enabled {
-    scheduler := cfg.Queue.NewScheduler(queue)
-    scheduler.AddJob("cleanup", "@daily", "cleanup", nil)
-    scheduler.AddJob("sync", "@every 30m", "sync-data", payload)
-    scheduler.Start()
-    defer scheduler.Stop()
-}
-```
-
-Spec yang didukung: `@hourly`, `@daily`, `@weekly`, `@monthly`, `@every <duration>`.
-
-## Factory (Testing)
-
-Factory untuk generate test data:
-
-```go
-system.Define(reflect.TypeOf(User{}), map[string]system.FactoryAttr{
-    "Name":  system.RandomString(10),
-    "Email": system.RandomEmail(),
-    "Age":   system.RandomInt(18, 80),
-    "Active": func() any { return true },
-})
-
-user, _ := system.Make(reflect.TypeOf(User{}))
-users, _ := system.MakeMany(reflect.TypeOf(User{}), 5)
-
-// Built-in generators
-system.RandomString(10)
-system.RandomEmail()
-system.RandomInt(1, 100)
-system.RandomFloat(0.0, 1.0)
-system.RandomBool()
-system.RandomChoice("a", "b", "c")
-system.Now()
-system.UUID()
-system.IncrementingInt(1)
-system.StaticValue("constant")
-```
-
-## Fitur Tambahan (Tahap 7)
-
-### HTTP Client
-
-Wrapper `net/http` dengan retry dan timeout:
-
-```go
-client := system.NewHTTPClient(
-    system.WithTimeout(30*time.Second),
-    system.WithRetries(3),
-    system.WithBaseURL("https://api.example.com"),
-)
-resp, err := client.Get("/users")
-resp, err := client.PostJSON("/users", map[string]string{"name": "Ada"})
-```
-
-Atau gunakan default client: `system.HTTPGet(url)`, `system.HTTPPostJSON(url, data)`.
-
-### Honeypot
-
-Proteksi form dari bot spam:
-
-```go
-honeypot := cfg.Honeypot.New()
-// Di template: {{honeypot.HTML}}
-// Di handler: if !honeypot.Check(r) { /* bot detected */ }
-```
-
-### Throttler
-
-Rate limiting per user (token bucket algorithm):
-
-```go
-throttler := cfg.Throttler.New()
-if !throttler.Allow(userID) {
-    // Too many requests
-}
-```
-
-### Paginator
-
-Pagination helper dengan query string preservation:
-
-```go
-paginator := cfg.Paginator.NewPaginator(page, total)
-paginator.SetBaseURL("/users")
-paginator.AddQueryParam("search", query)
-// paginator.PrevURL(), paginator.NextURL(), paginator.PageNumbers(5)
-```
-
-### Localization
-
-Pluralization dan currency formatting:
-
-```go
-system.Plural("en", "item", 5)  // "items"
-system.Pluralize("en", 5, "item", "items")  // "items"
-system.FormatCurrency(1234.56)  // "$1,234.56"
-```
-
-### Email
-
-SMTP email sending:
-
-```go
-sender := system.NewEmailSender(system.EmailConfig{
-    Host: "smtp.example.com", Port: 587,
-    Username: "user", Password: "pass",
-    From: "noreply@example.com",
-})
-sender.SendHTML([]string{"user@example.com"}, "Subject", "<h1>Hello</h1>")
-```
-
-### Image Manipulation
-
-Resize, crop, rotate, flip, grayscale:
-
-```go
-img, _ := system.LoadImage("photo.jpg")
-resized := system.DefaultImageManipulator.Resize(img, 200, 200)
-system.SaveImage(resized, "thumb.jpg", 90)
-```
-
-### API Response Formatting
-
-Standardized JSON response:
-
-```go
-system.SuccessResponse(w, 200, data, "OK")
-system.ErrorResponse(w, 400, "invalid input")
-system.PaginatedResponse(w, 200, data, system.APIMeta{Page: 1, Total: 100})
-```
-
-### Content Negotiation
-
-Deteksi format respons dari Accept header:
-
-```go
-format := system.NegotiateFormat(r)  // "json", "xml", "html", "text"
-```
-
-### File Download
-
-Download file dengan resume support:
-
-```go
-system.Download(w, "file.pdf", "document.pdf")
-system.DownloadRange(w, r, "file.pdf", "document.pdf")  // resumable
-```
-
-### View Cells
-
-Komponen view reusable:
-
-```go
-system.RegisterViewCell("greeting", func(params map[string]any) (any, error) {
-    return map[string]any{"Name": params["name"]}, nil
-}, "greeting.html")
-// Di template: {{view_cell "greeting" "name" "John"}}
-```
-
-### View Cells
-
-Komponen view reusable:
-
-```go
-system.RegisterViewCell("greeting", func(params map[string]any) (any, error) {
-    return map[string]any{"Name": params["name"]}, nil
-}, "greeting.html")
-// Di template: {{view_cell "greeting" "name" "John"}}
-```
-
-## Performa dan Keamanan (Tahap 8)
-
-### Response Compression
-
-Gzip/deflate middleware:
-
-```go
-compression := cfg.Compression.New()
-if compression != nil {
-    app.Router.Use(compression.Middleware)
-}
-```
-
-### Input Sanitization
-
-XSS prevention dan HTML escaping:
-
-```go
-system.SanitizeXSS(input)       // HTML escape + remove scripts
-system.SanitizeHTML(input)      // HTML escape
-system.StripHTMLTags(input)     // Remove HTML tags
-system.Slugify(input)           // URL-friendly slug
-```
-
-### Request Size Limiting
-
-Batas ukuran request body:
-
-```go
-limiter := cfg.RequestSize.New()
-app.Router.Use(limiter.Middleware)
-```
-
-### Encryption Service
-
-AES-GCM encryption/decryption:
-
-```go
-svc, _ := system.NewEncryptionService("32-byte-key-here!!!!!!!!!!!!!!!")
-encrypted, _ := svc.Encrypt("secret data")
-decrypted, _ := svc.Decrypt(encrypted)
-```
-
-### Audit Logging
-
-Log aktivitas sensitif:
-
-```go
-system.Audit(system.AuditEntry{
-    UserID:   userID,
-    Action:   "DELETE",
-    Resource: "users",
-    Success:  true,
-})
-```
-
-### Subresource Integrity (SRI)
-
-Hash untuk CDN assets:
-
-```go
-sri := system.GenerateSRI(content, "sha256")
-// <script src="..." integrity="sha256-...">
-```
-
-### SQL Injection Detection
-
-Deteksi pola SQL injection:
-
-```go
-if system.DetectSQLInjection(input) {
-    // Block request
-}
-```
-
-### SSE (Server-Sent Events)
-
-Streaming response:
-
-```go
-sse, _ := system.NewSSEWriter(w)
-sse.Send("update", "data")
-sse.SendJSON("update", map[string]any{"count": 42})
-```
-
-### Connection Pool Monitoring
-
-Monitor database pool:
-
-```go
-monitor := system.NewPoolMonitor(db)
-stats := monitor.Stats()
-fmt.Println(monitor.Utilization())  // percentage
-```
-
-### Database Query Cache
-
-Cache hasil query:
-
-```go
-qc := system.NewQueryCache(cache, 5*time.Minute)
-result, found := qc.Get("users:active")
-if !found {
-    result, _ = db.Table("users").Where("active", true).Get()
-    qc.Set("users:active", result)
-}
-```
-
-### Throttler
-
-Rate limiting per user:
-
-```go
-throttler := cfg.Throttler.New()
-if !throttler.Allow(userID) {
-    // Too many requests
-}
-```
-
-### Localization
-
-Pluralization dan currency formatting:
-
-```go
-system.Plural("en", "item", 5)       // "items"
-system.FormatCurrency(1234.56)        // "$1,234.56"
-```
-
-### Paginator
-
-Pagination helper:
-
-```go
-paginator := cfg.Paginator.NewPaginator(page, total)
-paginator.SetBaseURL("/users")
-paginator.AddQueryParam("search", query)
-// paginator.PrevURL(), paginator.NextURL(), paginator.PageNumbers(5)
-```
-
-### Helpers
-
-Utility functions:
-
-```go
-system.SlugifyURL("Hello World")     // "hello-world"
-system.Truncate("long text", 10)     // "long text..."
-system.FormatBytes(1024)            // "1.0 KB"
-system.TimeAgo(time.Now())           // "just now"
-system.SetCookie(w, "session", val, 3600, "/")
-system.RedirectBack(w, r)
-```
-
-### DataTables
-
-Server-side processing helper untuk tabel interaktif:
-
-```go
-processor := system.NewDataTablesProcessor([]string{"id", "name", "email"})
-// Di handler:
-processor.ProcessAndRespond(w, r, data)
-```
-
-Lihat [ROADMAP.md](./ROADMAP.md) untuk checklist fitur yang sudah selesai dan
-prioritas berikutnya. Migration saat ini menganggap file `.sql` berisi statement
-yang dipisahkan titik koma; stored procedure dan semicolon dalam string belum
-didukung. MySQL dapat melakukan implicit commit untuk DDL, sehingga rollback
-transaksi database tidak selalu membatalkan perubahan skema.
-
-## Routing Lanjutan
-
-```go
-// Match: beberapa method sekaligus
-router.Match([]string{"GET", "POST"}, "/contact", handler)
-
-router.Patch("/users/:id", updateUser)
-router.Head("/health", headHandler)
-router.Options("/users", optionsHandler)
-
-if err := router.AddNamedRoute("users.show", http.MethodGet, "/users/:id", showUser); err != nil {
-    return err
-}
-userURL, err := router.URLFor("users.show", map[string]string{"id": "42"})
-if err != nil {
-    return err
-}
-
-// Resource: RESTful routes (index, show, create, update, delete)
-router.Resource("users", handler, "auth")
-
-// Group: prefix + filter bersama
-if err := router.Group("/admin", func(r *system.Router) {
-    r.Get("/dashboard", handler)
-}, "auth"); err != nil {
-    return err
-}
-```
-
-HEAD otomatis memakai handler GET yang cocok jika tidak ada handler HEAD
-khusus, tetapi body respons dihilangkan. OPTIONS otomatis mengembalikan 204
-dan header `Allow` untuk path yang dikenal. Method yang dikenal tetapi tidak
-terdaftar untuk path tersebut menghasilkan 405 dan `Allow`; path tak dikenal
-tetap menghasilkan 404.
-
-## Database Transactions, Joins, dan Pagination
-
-```go
-err := db.Transaction(ctx, func(tx *system.Tx) error {
-    _, err := tx.Table("users").Insert(map[string]any{"name": "Ada"})
-    return err // error membatalkan transaksi; nil melakukan commit
-})
-
-page, err := db.Table("users").
-    Select("users.id", "users.name", "posts.title").
-    LeftJoin("posts", "users.id", "=", "posts.user_id").
-    Where("users.active", true).
-    OrderByDirection("users.id", "DESC").
-    Paginate(1, 20)
-```
-
-`Paginate(page, perPage)` membatasi `perPage` ke 1–1000 dan mengembalikan
-`Rows`, `Total`, serta `TotalPages`. Identifier dan operator join divalidasi;
-nilai query tetap dikirim sebagai parameter. Placeholder, quoting identifier,
-dan pengambilan ID insert menyesuaikan MySQL atau PostgreSQL.
-
-## Entity-Backed Model CRUD
-
-```go
-model := models.NewUserModel(db)
-user := models.NewUser()
-if err := user.Fill(map[string]any{"name": "Ada", "email": "ada@example.test"}); err != nil {
-    return err
-}
-id, err := model.Save(user)
-if err != nil {
-    return err
-}
-
-if err := user.Fill(map[string]any{"name": "Ada Lovelace"}); err != nil {
-    return err
-}
-if _, err := model.UpdateEntity(id, user); err != nil {
-    return err
-}
-found, err := model.FindInto(id, user)
-var users []*models.User
-err = model.FindAllInto(&users, 100)
-```
-
-`Save` menyisipkan field entity dan mengosongkan change tracking setelah sukses.
-`UpdateEntity` hanya menyimpan field yang diubah dengan `Fill`/`Set`; assignment
-field langsung tidak masuk change tracking. `FindInto` dan `FindAllInto`
-menghidrasi entity tanpa menandai field sebagai berubah. Operasi `Find`,
-`FindAll`, `Update`, dan `Delete` berbasis map tetap tersedia.
-
-## Layout, Partial, dan File Storage
-
-Layout dan view memakai named templates bawaan `html/template`; partial file
-dapat menambahkan definisi template:
-
-```go
-err := controller.RenderLayoutWithPartials(
-    "layout.html",
-    "users/index.html",
-    []string{"partials/navigation.html"},
-    data,
-)
-```
-
-Layout dapat memanggil `{{template "content" .}}` dan partial bernama lainnya.
-Semua file harus berada di bawah direktori view yang dikonfigurasi; traversal
-path dan symlink yang keluar dari direktori ditolak.
-
-`system.UploadStorage` menyediakan operasi `Save`, `Open`, dan `Delete`.
-Implementasi `LocalUploadStorage` menyimpan file secara privat; nama file
-dibuat acak, MIME/ukuran divalidasi, dan direktori di dalam `public/` ditolak:
-
-```go
-storage := system.LocalUploadStorage{Directory: "writable/uploads"}
-filename, err := storage.Save(file, header, system.UploadConfig{
-    MaxBytes: 5 << 20,
-    AllowedMIMETypes: []string{"image/png"},
-})
-```
-
-## HTTP Testing dan Benchmark
-
-`goigniter/system/testkit` menyediakan client HTTP in-process yang mempertahankan
-cookies tanpa membuka port:
-
-```go
-client := testkit.NewHTTPClient(app.Router)
-response, err := client.Request(http.MethodGet, "/", nil, nil)
-```
-
-Jalankan benchmark router, cache template, dan overhead pool tanpa koneksi
-eksternal:
-
-```bash
-go test ./system -run '^$' -bench 'Benchmark(RouterDispatch|TemplateRenderCached|DatabasePoolPing)$' -benchmem
-```
-
-Snapshot verifikasi pada Go 1.26.4, Linux/amd64, Intel Core i3-8130U:
-
-| Benchmark | ns/op | B/op | allocs/op |
-| --- | ---: | ---: | ---: |
-| Router dispatch | 1634 | 544 | 6 |
-| Cached template render | 34028 | 2528 | 36 |
-| In-process DB pool ping | 357.3 | 0 | 0 |
-
-Angka tersebut hanya baseline pada mesin di atas, bukan target performa.
-`BenchmarkConfiguredDatabasePoolPing` mengukur koneksi database nyata bila
-`GOIGNITER_BENCH_DATABASE_DRIVER` dan `GOIGNITER_BENCH_DATABASE_DSN` disediakan.
-Tes integrasi database juga opt-in dan membuat tabel bernama unik lalu
-menghapusnya:
-
-```bash
-GOIGNITER_TEST_DATABASE_DRIVER=postgres \
-GOIGNITER_TEST_DATABASE_DSN='postgres://user:password@localhost:5432/testdb?sslmode=disable' \
-go test ./system -run TestDatabaseIntegrationQueriesTransactionsAndPagination -count=1
-```
-
-Sediakan database khusus pengujian dengan izin membuat dan menghapus tabel.
 
 ## Shield (Auth, Role & Permission)
 
-Panduan HTML terpadu GoIgniter, database, dan Shield tersedia di
-[docs/index.html](./docs/index.html).
+Unified HTML guide for GoIgniter, database, and Shield is available at [docs/index.html](./docs/index.html).
 
-Fitur Shield mencakup password/session login, grup dan permission, verifikasi
-email dan reset password, personal access token, TOTP MFA, serta login Google
-dan OIDC. Jalankan `go run main.go migrate` sebelum mengaktifkan fitur.
-Seluruh skema Auth/Shield—grup, permission, identity, token, dan MFA—berada
-dalam satu migrasi, `migrations/002_create_auth_tables.sql`. Migrasi ini tidak
-menghapus baris atau mengubah hash password di `users` dan menempatkan akun yang
-sudah ada ke grup `user`. Migrasi belum dijalankan pada database aktif.
+Shield features include password/session login, email verification and password reset, groups and permissions, personal access tokens, TOTP MFA, and Google and OIDC login. Run `go run main.go migrate` before enabling features. All Auth/Shield schema—groups, permissions, identity, tokens, and MFA—is in one migration, `migrations/002_create_auth_tables.sql`. This migration does not delete rows or change password hashes in `users` and places existing accounts in the `user` group. Migration has not been run on the active database.
 
 ```go
 auth := shield.NewService(appConfig.Auth, db)
@@ -960,37 +250,11 @@ if err != nil {
 }
 ```
 
-Rute autentikasi tersedia di `/login`, `/register`, `/logout`, dan `/api/me`.
-`POST /users` membutuhkan permission `users.create`. Service juga menyediakan
-`CreateGroup`, `CreatePermission`, `GrantPermissionToGroup`,
-`RevokePermissionFromGroup`, `GrantPermissionToUser`,
-`RevokePermissionFromUser`, `AddUserToGroup`, dan `RemoveUserFromGroup` untuk
-pengelolaan akses oleh kode aplikasi yang sudah mengotorisasi administrator.
-API superadmin untuk daftar/buat grup dan permission serta grant/revoke ada di
-`/auth/groups`, `/auth/permissions`, `/auth/users/:id/groups`, dan
-`/auth/users/:id/permissions`; perubahan permission grup memakai
-`/auth/groups/permissions`. Semua route manajemen tersebut mewajibkan sesi
-atau access token milik anggota grup `superadmin` dengan permission
-`users.edit` (scope access token juga harus mencakup permission tersebut).
-Reset password dan verifikasi email mengirimkan tautan melalui SMTP. Aktifkan
-`auth.email_verification_required` untuk mewajibkan verifikasi; atur
-`auth.smtp_host`, `auth.smtp_port`, `auth.smtp_from`, serta kredensial SMTP bila
-server membutuhkannya. URL email dan OAuth memakai `app.baseURL`.
+Authentication routes are available at `/login`, `/register`, `/logout`, and `/api/me`. `POST /users` requires `users.create` permission. Service also provides `CreateGroup`, `CreatePermission`, `GrantPermissionToGroup`, `RevokePermissionFromGroup`, `GrantPermissionToUser`, `RevokePermissionFromUser`, `AddUserToGroup`, and `RemoveUserFromGroup` for access management by already-authorized application code. Superadmin API for listing/creating groups and permissions as well as grant/revoke is at `/auth/groups`, `/auth/permissions`, `/auth/users/:id/groups`, and `/auth/users/:id/permissions`; group permission changes use `/auth/groups/permissions`. All management routes require a session or access token belonging to a member of the `superadmin` group with `users.edit` permission (access token scope must also include that permission). Password reset and email verification send links via SMTP. Enable `auth.email_verification_required` to require verification; configure `auth.smtp_host`, `auth.smtp_port`, `auth.smtp_from`, and SMTP credentials if the server requires them. Email and OAuth URLs use `app.baseURL`.
 
-Access token dibuat lewat `POST /auth/tokens` (field `name`, `scopes`) dan hanya
-nilai token yang baru dibuat dikembalikan sekali. Cabut dengan
-`POST /auth/tokens/revoke` (field `token`). Kirim token sebagai
-`Authorization: Bearer <token>`; filter `auth` menerima sesi atau bearer token,
-sementara `session-auth` hanya menerima sesi browser.
+Access tokens are created via `POST /auth/tokens` (fields `name`, `scopes`) and only the newly created token value is returned once. Revoke with `POST /auth/tokens/revoke` (field `token`). Send token as `Authorization: Bearer <token>`; `auth` filter accepts session or bearer token, while `session-auth` only accepts browser session.
 
-Pengguna dapat membuka `/account/security` untuk enrollment, konfirmasi
-authenticator, melihat recovery codes satu kali, atau menonaktifkan MFA.
-Untuk MFA, buat key AES-256 dengan
-`openssl rand -base64 32`, simpan di `auth.mfa_encryption_key`, lalu set
-`auth.mfa_enabled=true`. Key harus tetap tersedia selama akun memiliki MFA
-aktif. Enrollment tersedia melalui `POST /auth/mfa/enroll` dan
-`POST /auth/mfa/confirm`; simpan recovery codes yang dikembalikan di lokasi
-aman. Verifikasi TOTP mencegah pemakaian ulang kode pada time-step yang sama.
-Google dan OIDC generik aktif hanya jika client ID/secret dan issuer dikonfigurasi.
+Users can open `/account/security` for enrollment, authenticator confirmation, viewing one-time recovery codes, or disabling MFA. For MFA, create an AES-256 key with `openssl rand -base64 32`, store it in `auth.mfa_encryption_key`, then set `auth.mfa_enabled=true`. Key must remain available while accounts have active MFA. Enrollment is available via `POST /auth/mfa/enroll` and `POST /auth/mfa/confirm`; store returned recovery codes securely. TOTP verification prevents reuse of codes in the same time-step. Google and generic OIDC are active only if client ID/secret and issuer are configured.
 
 MIT
+GoIgniter — documentation project

@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Panduan lengkap GoIgniter, termasuk konfigurasi framework, routing, database, dan Shield Authentication"
+      content="Complete GoIgniter guide, including framework configuration, routing, database, and Shield Authentication"
     />
-    <title>Panduan GoIgniter — Framework, Shield &amp; Database</title>
+    <title>GoIgniter Guide — Framework, Shield &amp; Database</title>
     <link rel="stylesheet" href="/public/docs.css" />
   </head>
   <body>
     <header class="masthead">
       <h1>Dokumentasi GoIgniter</h1>
       <p>
-        Panduan framework GoIgniter, Shield Authentication, dan database API
+        GoIgniter framework, Shield Authentication, and database API guide
         dalam satu dokumentasi.
       </p>
     </header>
@@ -25,7 +25,7 @@
         <div>
           <a href="#mulai">Mulai</a>
           <a href="#struktur">Struktur project</a>
-          <a href="#konfigurasi-app">Konfigurasi aplikasi</a>
+          <a href="#configuration-app">Application configuration</a>
           <a href="#routing">Routing</a>
           <a href="#controller">Controller</a>
           <a href="#filters">Filters &amp; middleware</a>
@@ -34,7 +34,7 @@
           <a href="#views-storage">Views &amp; storage</a>
           <a href="#testing">Testing</a>
           <a href="#shield">Shield</a>
-          <a href="#konfigurasi">Konfigurasi auth</a>
+          <a href="#configuration">Auth configuration</a>
           <a href="#rute-auth">Rute autentikasi</a>
           <a href="#grup">Grup &amp; permission</a>
           <a href="#token">Access token</a>
@@ -52,21 +52,21 @@
           <h2>Mulai</h2>
           <p>
             GoIgniter adalah framework web Go dengan pola MVC, routing,
-            konfigurasi aplikasi, rendering template, database, dan fitur
-            keamanan. Panduan ini mencakup framework inti sekaligus autentikasi
+            application configuration, template rendering, database, and security
+            features. This guide covers the core framework as well as authentication
             dan pengelolaan akses Shield.
           </p>
           <ol>
             <li>Pasang dependency Go dengan <code>go mod tidy</code>.</li>
             <li>
-              Isi konfigurasi aplikasi di file <code>.env</code>. Jangan menaruh
+              Put application configuration in the <code>.env</code> file. Do not put
               credential nyata di file contoh atau source control.
             </li>
             <li>
-              Pastikan database yang dikonfigurasi aktif dan dapat dijangkau.
+              Ensure the configured database is active and reachable.
             </li>
             <li>
-              Jalankan migrasi secara eksplisit:
+              Run migrations explicitly:
               <code>go run main.go migrate</code>.
             </li>
             <li>Jalankan server: <code>go run main.go</code>.</li>
@@ -76,7 +76,7 @@
 go run main.go db:seed
 go run main.go db:seed UserSeeder</code></pre>
           <p>
-            Seeder berupa file SQL di <code>database/seeders/</code>. Tanpa
+            Seeders are SQL files in <code>database/seeders/</code>. Without
             nama, CLI menjalankan semua file secara urut; dengan nama, hanya
             file tersebut yang dijalankan. Seeder tidak dicatat dan dapat
             dijalankan ulang, jadi gunakan pernyataan SQL yang idempotent.
@@ -86,9 +86,9 @@ go run main.go db:seed UserSeeder</code></pre>
           </p>
           <div class="callout">
             Migrasi tidak berjalan otomatis saat server start. Auth/Shield
-            menggunakan satu migrasi skema,
+            using a single schema migration,
             <code>002_create_auth_tables.sql</code>. Ambil backup sebelum
-            menjalankan migrasi pada database yang berisi data.
+            running migrations on a database containing data.
           </div>
         </section>
 
@@ -99,31 +99,31 @@ go run main.go db:seed UserSeeder</code></pre>
             framework:
           </p>
           <pre><code>app/
-  Config/       konfigurasi aplikasi dan routes
+  Config/       application configuration and routes
   Controllers/  handler/controller HTTP
   Models/       model dan entity aplikasi
   Shield/       autentikasi dan otorisasi
   Views/        template HTML
 system/         router, database, session, cache, dan API framework
-migrations/     migrasi skema SQL
+migrations/     SQL schema migrations
 public/         aset publik
 writable/       file runtime privat, seperti upload
 docs/           dokumentasi HTML
 main.go         entry point aplikasi</code></pre>
           <p>
-            Letakkan konfigurasi spesifik aplikasi di <code>app/Config</code>.
+            Place application-specific configuration in <code>app/Config</code>.
             Ubah <code>system</code> hanya saat menambah atau memperbaiki
             kemampuan generik framework.
           </p>
         </section>
 
-        <section id="konfigurasi-app">
-          <h2>Konfigurasi aplikasi</h2>
+        <section id="configuration-app">
+          <h2>Application configuration</h2>
           <p>
-            <code>main.go</code> memuat konfigurasi bertipe dari
+            <code>main.go</code> loads typed configuration from
             <code>app/Config</code> saat startup, lalu memasok opsi yang
             diperlukan ke <code>system</code>. File <code>.env</code> adalah
-            konfigurasi aktif; <code>.env.example</code> hanya contoh.
+            active configuration; <code>.env.example</code> is only an example.
             Environment variable dari proses/OS memiliki prioritas atas nilai di
             file.
           </p>
@@ -135,11 +135,11 @@ main.go         entry point aplikasi</code></pre>
           </p>
           <ol>
             <li>
-              Tambahkan field dan parser di file konfigurasi aplikasi yang
+              Add field and parser in the relevant application configuration file that
               sesuai.
             </li>
             <li>
-              Daftarkan field tersebut dalam konfigurasi utama dan pemuatan
+              Register the field in the main configuration and loading
               environment.
             </li>
             <li>
@@ -148,7 +148,7 @@ main.go         entry point aplikasi</code></pre>
             </li>
           </ol>
           <p>
-            Database menggunakan konfigurasi bertipe dan tidak memiliki
+            Database menggunakan configuration bertipe dan tidak memiliki
             credential default yang di-hardcode. Gunakan
             <code>APP_ADDR</code> untuk override alamat listen;
             <code>CI_ENVIRONMENT=production</code> mengaktifkan cache template
@@ -157,7 +157,7 @@ main.go         entry point aplikasi</code></pre>
           <p>
             Session dan cache memakai backend Memory secara default, dengan
             Redis opsional. Shared rate limit dapat diaktifkan melalui
-            konfigurasi keamanan. Bila backend Redis dipilih tetapi tidak
+            configuration keamanan. Bila backend Redis dipilih tetapi tidak
             tersedia, error dilaporkan secara eksplisit, bukan dialihkan
             diam-diam ke Memory.
           </p>
@@ -240,13 +240,13 @@ func (h *HomeController) Index() {
             <code>app/Config/Filters.go</code> mengatur alias filter, daftar
             filter global sebelum/sesudah request, dan filter yang dipasang pada
             routes. Filter bawaan mencakup autentikasi, CSRF, security headers,
-            dan rate limit. Daftarkan alias aplikasi melalui konfigurasi filter,
+            dan rate limit. Daftarkan alias aplikasi melalui configuration filter,
             lalu rujuk alias tersebut di route.
           </p>
           <p>
             CORS aktif sebagai filter global ketika origin diatur. Gunakan
             daftar origin yang eksplisit, terutama saat credentials diaktifkan.
-            CSP dan security headers dapat dikonfigurasi. Daftarkan
+            CSP dan security headers dapat diconfiguration. Daftarkan
             <code>security.trusted_proxies</code> hanya untuk proxy yang
             dikendalikan.
           </p>
@@ -266,7 +266,7 @@ func (h *HomeController) Index() {
             </li>
             <li>
               <code>routes</code> menampilkan route terdaftar, sedangkan
-              <code>config:validate</code> memvalidasi konfigurasi tanpa memulai server.
+              <code>config:validate</code> memvalidasi configuration tanpa memulai server.
             </li>
             <li>
               <code>system.NewTranslator</code> menyediakan pesan key-based,
@@ -495,7 +495,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
           <h2>Layout, partial, dan file storage</h2>
           <p>
             Layout dan partial menggunakan named templates. Semua file template
-            harus tetap berada di bawah direktori view yang dikonfigurasi;
+            harus tetap berada di bawah direktori view yang diconfiguration;
             traversal path atau symlink yang keluar dari direktori tersebut
             ditolak.
           </p>
@@ -530,12 +530,12 @@ _, err = model.UpdateEntity(id, user)</code></pre>
             Shield menyediakan login password berbasis session, verifikasi
             email, reset password, grup/permission, personal access token, TOTP
             MFA, dan login OIDC. Akun lama di tabel <code>users</code> tidak
-            dihapus atau password hash-nya diganti oleh migrasi.
+            dihapus atau password hash-nya diganti oleh migration.
           </p>
           <h3>Migrasi</h3>
           <p>
-            <code>go run main.go migrate</code> menjalankan seluruh migrasi yang
-            belum tercatat. Seluruh skema Auth/Shield berada dalam satu migrasi,
+            <code>go run main.go migrate</code> menjalankan seluruh migration yang
+            belum tercatat. Seluruh skema Auth/Shield berada dalam satu migration,
             <code>002_create_auth_tables.sql</code>: grup, permission,
             identitas, token, MFA, dan penempatan akun lama ke grup default
             <code>user</code>. Migrasi tidak menghapus akun atau mengubah hash
@@ -567,7 +567,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
           </p>
         </section>
 
-        <section id="konfigurasi">
+        <section id="configuration">
           <h2>Konfigurasi autentikasi</h2>
           <p>
             Konfigurasi bertipe dimuat dari <code>app/Config/Auth.go</code>.
@@ -923,7 +923,7 @@ _, err = model.UpdateEntity(id, user)</code></pre>
           <p>
             <code>system.DB</code> membungkus pool <code>database/sql</code>.
             Driver yang didaftarkan adalah MySQL dan PostgreSQL. Pilihan
-            konfigurasi aplikasi berada di <code>app/Config</code>;
+            configuration aplikasi berada di <code>app/Config</code>;
             <code>system.DatabaseOptions</code> menerima nilai eksplisit.
           </p>
           <pre><code>options := system.DatabaseOptions{
@@ -944,7 +944,7 @@ defer db.Close()</code></pre>
             melakukan ping sebelum mengembalikan koneksi. Batas default dari
             <code>DefaultDatabaseOptions</code>: 10 koneksi terbuka, 5 idle, dan
             umur koneksi 5 menit. Saat memakai <code>DefaultDB</code>,
-            konfigurasi default harus dipasang sebelum akses pertama.
+            configuration default harus dipasang sebelum akses pertama.
           </p>
         </section>
 
@@ -1105,7 +1105,7 @@ page, err := db.Table("users").
               seperti MySQL; endpoint aplikasi mengatur nilainya saat update.
             </li>
             <li>
-              Sebelum menjalankan migrasi pada database berisi data, backup
+              Sebelum menjalankan migration pada database berisi data, backup
               database dan review SQL terlebih dahulu.
             </li>
             <li>

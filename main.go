@@ -25,10 +25,10 @@ func main() {
 func run(args []string) error {
 	envLoaded, err := config.LoadEnvironment(".env")
 	if err != nil {
-		return fmt.Errorf("gagal membaca .env: %w", err)
+		return fmt.Errorf("failed to read .env: %w", err)
 	}
 	if !envLoaded {
-		slog.Info(".env tidak ditemukan; menggunakan environment process")
+		slog.Info(".env not found; using process environment")
 	}
 
 	if len(args) > 1 && args[1] == "routes" {
@@ -86,24 +86,24 @@ func run(args []string) error {
 	system.ConfigureDefaultTemplateRenderer(appConfig.Templates.Directory, appConfig.App.Environment)
 	if appConfig.Database.Configured {
 		if err := system.ConfigureDefaultDatabase(appConfig.Database.Options); err != nil {
-			return fmt.Errorf("gagal menginisialisasi konfigurasi database: %w", err)
+			return fmt.Errorf("failed to initialize database configuration: %w", err)
 		}
 	}
 
 	app, err := system.NewAppWithOptions(appConfig.Server.Options)
 	if err != nil {
-		return fmt.Errorf("konfigurasi server tidak valid: %w", err)
+		return fmt.Errorf("invalid server configuration: %w", err)
 	}
 	app.Debug = appConfig.App.Environment == "development"
 	if err := system.ConfigureDefaultServerSessionsWithOptions(appConfig.Session.SystemOptions()); err != nil {
-		return fmt.Errorf("gagal menginisialisasi session store: %w", err)
+		return fmt.Errorf("failed to initialize session store: %w", err)
 	}
 	sessionManager := system.DefaultServerSessions()
 	sessionsTransferred := false
 	defer func() {
 		if !sessionsTransferred {
 			if err := sessionManager.Close(); err != nil {
-				slog.Error("gagal menutup session store", "error", err)
+				slog.Error("failed to close session store", "error", err)
 			}
 		}
 	}()
@@ -115,18 +115,18 @@ func run(args []string) error {
 			appConfig.Security.SharedRedisPrefix,
 		)
 		if err != nil {
-			return fmt.Errorf("gagal menginisialisasi security store: %w", err)
+			return fmt.Errorf("failed to initialize security store: %w", err)
 		}
 		sharedSecurityStore = store
 		defer func() {
 			if err := sharedSecurityStore.Close(); err != nil {
-				slog.Error("gagal menutup security store", "error", err)
+				slog.Error("failed to close security store", "error", err)
 			}
 		}()
 	}
 
 	if err := config.DefaultFilters(appConfig, sharedSecurityStore).Register(app.Router); err != nil {
-		return fmt.Errorf("gagal mendaftarkan filter: %w", err)
+		return fmt.Errorf("failed to register filters: %w", err)
 	}
 
 	authAttempts := system.NewAuthAttemptProtector(
@@ -135,7 +135,7 @@ func run(args []string) error {
 	)
 	authAttempts.SharedStore = sharedSecurityStore
 	if err := system.ConfigureDefaultAuthAttemptProtector(authAttempts); err != nil {
-		return fmt.Errorf("gagal menginisialisasi proteksi login: %w", err)
+		return fmt.Errorf("failed to initialize login protection: %w", err)
 	}
 
 	config.RegisterRoutes(app.Router, appConfig)
@@ -147,7 +147,7 @@ func run(args []string) error {
 			}
 			return db.PingContext(ctx)
 		}); err != nil {
-			return fmt.Errorf("gagal mendaftarkan readiness check database: %w", err)
+			return fmt.Errorf("failed to register database readiness check: %w", err)
 		}
 	}
 
@@ -247,12 +247,12 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 
 	if command == "make:migration" {
 		if len(args) < 3 {
-			println("Penggunaan: go run main.go make:migration NamaMigration")
+			println("Usage: go run main.go make:migration MigrationName")
 			return nil
 		}
 		name := args[2]
 		if !validControllerName(name) {
-			println("Nama migration tidak valid")
+			println("Invalid migration name")
 			return nil
 		}
 
@@ -265,7 +265,7 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 		template := "-- SQL migration: " + name + "\n"
 		downTemplate := "-- Rollback migration: " + name + "\n"
 		if _, err := os.Stat(path); err == nil {
-			println("Migration sudah ada:", path)
+			println("Migration already exists:", path)
 			return nil
 		} else if !os.IsNotExist(err) {
 			return err
@@ -276,12 +276,12 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 		if err := os.WriteFile(downPath, []byte(downTemplate), 0644); err != nil {
 			return err
 		}
-		println("Migration berhasil dibuat:", path)
+		println("Migration created successfully:", path)
 		return nil
 	}
 
 	if !databaseConfig.Configured {
-		return errors.New("konfigurasi database belum tersedia untuk migration")
+		return errors.New("database configuration not available for migration")
 	}
 	db, err := system.OpenWithOptions(databaseConfig.Options)
 	if err != nil {
@@ -289,7 +289,7 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 	}
 	defer func() {
 		if err := db.Close(); err != nil {
-			slog.Error("gagal menutup database migration", "error", err)
+			slog.Error("failed to close database migration", "error", err)
 		}
 	}()
 
@@ -299,7 +299,7 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 		if err != nil {
 			return err
 		}
-		println("Rollback berhasil:", name)
+		println("Rollback successful:", name)
 		return nil
 	}
 
@@ -308,11 +308,11 @@ func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) er
 		return err
 	}
 	if len(applied) == 0 {
-		println("Tidak ada migration baru")
+		println("No new migrations")
 		return nil
 	}
 	for _, name := range applied {
-		println("Migration diterapkan:", name)
+		println("Migration applied:", name)
 	}
 	return nil
 }
@@ -378,13 +378,13 @@ func runSeederCommand(args []string, databaseConfig config.DatabaseConfig) error
 
 func runControllerCommand(args []string) {
 	if len(args) < 3 {
-		println("Penggunaan: go run main.go make:controller NamaController")
+		println("Usage: go run main.go make:controller ControllerName")
 		return
 	}
 
 	name := args[2]
 	if !validControllerName(name) {
-		println("Nama controller tidak valid")
+		println("Invalid controller name")
 		return
 	}
 
@@ -404,24 +404,24 @@ func (c *` + name + `) Index() {
 `
 
 	if _, err := os.Stat(path); err == nil {
-		println("Controller sudah ada:", path)
+		println("Controller already exists:", path)
 		return
 	}
 	if err := os.WriteFile(path, []byte(template), 0644); err != nil {
 		panic(err)
 	}
-	println("Controller berhasil dibuat:", path)
+	println("Controller created successfully:", path)
 }
 
 func runEntityCommand(args []string) {
 	if len(args) < 3 {
-		println("Penggunaan: go run main.go make:entity NamaEntity")
+		println("Usage: go run main.go make:entity EntityName")
 		return
 	}
 
 	name := args[2]
 	if !validControllerName(name) {
-		println("Nama entity tidak valid")
+		println("Invalid entity name")
 		return
 	}
 
@@ -456,24 +456,24 @@ func (e *` + name + `) Fill(data map[string]any) error {
 `
 
 	if _, err := os.Stat(path); err == nil {
-		println("Entity sudah ada:", path)
+		println("Entity already exists:", path)
 		return
 	}
 	if err := os.WriteFile(path, []byte(template), 0644); err != nil {
 		panic(err)
 	}
-	println("Entity berhasil dibuat:", path)
+	println("Entity created successfully:", path)
 }
 
 func runModelCommand(args []string) {
 	if len(args) < 3 {
-		println("Penggunaan: go run main.go make:model NamaModel")
+		println("Usage: go run main.go make:model ModelName")
 		return
 	}
 
 	name := args[2]
 	if !validControllerName(name) {
-		println("Nama model tidak valid")
+		println("Invalid model name")
 		return
 	}
 
@@ -495,13 +495,13 @@ func New` + name + `Model(db *system.DB) *` + name + `Model {
 `
 
 	if _, err := os.Stat(path); err == nil {
-		println("Model sudah ada:", path)
+		println("Model already exists:", path)
 		return
 	}
 	if err := os.WriteFile(path, []byte(template), 0644); err != nil {
 		panic(err)
 	}
-	println("Model berhasil dibuat:", path)
+	println("Model created successfully:", path)
 }
 
 func validControllerName(name string) bool {
