@@ -5,26 +5,44 @@
   </head>
   <body>
     <h1>Register</h1>
+    {{if .FormError}}
+    <p role="alert">{{.FormError}}</p>
+    {{end}}
     {{if .Error}}
     <p role="alert">{{.Error}}</p>
     {{end}}
     <form method="POST" action="/register">
       <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
-      <input name="name" placeholder="Nama" required /><br />
+      <label for="name">Nama</label>
+      <input id="name" name="name" placeholder="Nama" value="{{.Name}}" required />
+      {{with index .FieldErrors "name"}}
+      <p id="name-error" role="alert">{{.}}</p>
+      {{end}}<br />
+      <label for="email">Email</label>
       <input
+        id="email"
         name="email"
         type="email"
         autocomplete="email"
         placeholder="Email"
+        value="{{.Email}}"
         required
-      /><br />
+      />
+      {{with index .FieldErrors "email"}}
+      <p id="email-error" role="alert">{{.}}</p>
+      {{end}}<br />
+      <label for="password">Password</label>
       <input
+        id="password"
         name="password"
         type="password"
         placeholder="Password (12–72 byte)"
         minlength="12"
         required
       /><br />
+      {{with index .FieldErrors "password"}}
+      <p id="password-error" role="alert">{{.}}</p>
+      {{end}}
       <button type="submit">Register</button>
     </form>
   </body>

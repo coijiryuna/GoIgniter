@@ -12,6 +12,8 @@ import (
 // Handler is a controller callback receiving the BaseController.
 type Handler func(*BaseController)
 
+type HTTPErrorHandler func(http.ResponseWriter, *http.Request, int)
+
 type Route struct {
 	Name    string
 	Method  string
@@ -29,6 +31,26 @@ type Router struct {
 	filters             map[string]Filter
 	globalBeforeFilters []string
 	globalAfterFilters  []string
+	errorHandler        HTTPErrorHandler
+}
+
+// SetErrorHandler installs the HTTP error renderer used for unmatched routes
+// and unsupported methods.
+func (r *Router) SetErrorHandler(handler HTTPErrorHandler) {
+	r.errorHandler = handler
+}
+
+// Routes returns a copy of registered routes for inspection tools.
+func (r *Router) Routes() []Route {
+	return append([]Route(nil), r.routes...)
+}
+
+func (r *Router) Filters() map[string]Filter {
+	filters := make(map[string]Filter, len(r.filters))
+	for name, filter := range r.filters {
+		filters[name] = filter
+	}
+	return filters
 }
 
 func NewRouter() *Router {
@@ -270,14 +292,6 @@ func (r *Router) Group(prefix string, register func(*Router), filters ...string)
 
 // ServeHTTP dispatches the request to the matching route.
 func (r *Router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			writer.Header().Set("Content-Type", "application/json")
-			writer.WriteHeader(http.StatusInternalServerError)
-			_, _ = writer.Write([]byte(`{"error":"Internal server error"}`))
-		}
-	}()
-
 	if request.Method == http.MethodOptions && containsString(r.globalBeforeFilters, "cors") {
 		context := &RequestContext{Writer: writer, Request: request}
 		if !r.runBeforeFilters(context, r.globalBeforeFilters) {
@@ -316,7 +330,8 @@ func (r *Router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	}
 	if selectedRoute == nil {
 		if !pathMatched {
-			http.NotFound(writer, request)
+			recordDebugRoute(request, "404 Not Found", nil)
+			r.writeHTTPError(writer, request, http.StatusNotFound)
 			return
 		}
 		allowedMethods[http.MethodOptions] = struct{}{}
@@ -333,7 +348,8 @@ func (r *Router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 			writer.WriteHeader(http.StatusNoContent)
 			return
 		}
-		http.Error(writer, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		recordDebugRoute(request, "405 Method Not Allowed", nil)
+		r.writeHTTPError(writer, request, http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -354,6 +370,9 @@ func (r *Router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 
 	names := append([]string{}, r.globalBeforeFilters...)
 	names = append(names, selectedRoute.Filters...)
+	debugFilters := append([]string{}, names...)
+	debugFilters = append(debugFilters, r.globalAfterFilters...)
+	recordDebugRoute(request, selectedRoute.Method+" "+selectedRoute.Path, debugFilters)
 	if !r.runBeforeFilters(context, names) {
 		return
 	}
@@ -367,6 +386,18 @@ func (r *Router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	names = append([]string{}, r.globalAfterFilters...)
 	names = append(names, selectedRoute.Filters...)
 	r.runAfterFilters(context, names)
+}
+
+func (r *Router) writeHTTPError(writer http.ResponseWriter, request *http.Request, status int) {
+	if r.errorHandler != nil {
+		r.errorHandler(writer, request, status)
+		return
+	}
+	if status == http.StatusNotFound {
+		http.NotFound(writer, request)
+		return
+	}
+	http.Error(writer, http.StatusText(status), status)
 }
 
 type headResponseWriter struct {

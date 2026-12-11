@@ -161,6 +161,21 @@ main.go         entry point aplikasi</code></pre>
             tersedia, error dilaporkan secara eksplisit, bukan dialihkan
             diam-diam ke Memory.
           </p>
+          <p>
+            Error handler memulihkan panic, mencatat stack trace dan request ID,
+            serta menampilkan respons generik pada production. Mode development
+            menambahkan diagnostik ke respons error; jangan aktifkan mode ini
+            pada production. Error 404/405 memilih HTML untuk browser atau JSON
+            bila client meminta JSON.
+          </p>
+          <p>
+            Pada mode development, debug toolbar disisipkan pada respons HTML
+            sukses hingga 2 MiB. Toolbar menampilkan route, filter, request ID,
+            durasi, heap proses, dan timing query tanpa parameter SQL. Gunakan
+            <code>DefaultDBContext(request.Context())</code> atau
+            <code>db.WithContext(request.Context())</code> agar query tercatat.
+            Respons streaming tidak dimodifikasi.
+          </p>
         </section>
 
         <section id="routing">
@@ -246,8 +261,16 @@ func (h *HomeController) Index() {
           <h2>Fitur framework</h2>
           <ul>
             <li>
-              CLI untuk membuat controller, entity, model, dan migration;
+              CLI untuk membuat controller, entity, model, filter, dan command;
               migration dapat dijalankan atau di-rollback.
+            </li>
+            <li>
+              <code>routes</code> menampilkan route terdaftar, sedangkan
+              <code>config:validate</code> memvalidasi konfigurasi tanpa memulai server.
+            </li>
+            <li>
+              <code>system.NewTranslator</code> menyediakan pesan key-based,
+              normalisasi locale, dan fallback locale untuk konten aplikasi.
             </li>
             <li>
               SQL seeder dengan <code>make:seeder</code> dan
@@ -283,10 +306,149 @@ func (h *HomeController) Index() {
               disimpan di direktori publik.
             </li>
             <li>
-              Validator untuk required, email, panjang/ukuran, pilihan, numeric,
-              URL, dan pola.
+              Validator request untuk form URL-encoded, multipart, dan JSON
+              dengan batas body 1 MiB. Pesan validasi memiliki struktur konsisten
+              `form` dan `fields`, dengan rule required, email, panjang dalam
+              karakter/byte, pilihan, numeric, URL, dan pola. Registrasi
+              menampilkan error per field pada form HTML atau mengembalikan
+              status 422 untuk client JSON.
             </li>
-          </ul>
+            <li>
+              Event dispatcher thread-safe: <code>system.Listen</code>,
+              <code>system.Dispatch</code>, dan <code>system.ListenOnce</code>.
+              Model events otomatis di-dispatch: <code>model.creating</code>,
+              <code>model.created</code>, <code>model.updating</code>,
+              <code>model.updated</code>, <code>model.deleting</code>,
+              <code>model.deleted</code>.
+            </li>
+            <li>
+              Response cache middleware dengan ETag dan Cache-Control:
+              <code>system.NewResponseCache</code>, <code>system.CacheFor</code>,
+              <code>system.NoCache</code>. Meng-cache GET/HEAD responses dengan
+              conditional requests via <code>If-None-Match</code> dan
+              <code>If-Modified-Since</code>.
+            </li>
+            <li>
+              Job queue dengan worker pool dan retry logic:
+              <code>system.NewJobQueue</code>, <code>Enqueue</code>,
+              <code>Schedule</code>. Scheduler untuk recurring jobs:
+              <code>system.NewScheduler</code> dengan spec <code>@hourly</code>,
+              <code>@daily</code>, <code>@weekly</code>, <code>@monthly</code>,
+              <code>@every &lt;duration&gt;</code>.
+            </li>
+            <li>
+              Factory untuk testing data: <code>system.Define</code>,
+              <code>system.Make</code>, <code>system.MakeMany</code>. Built-in
+              generators: <code>RandomString</code>, <code>RandomEmail</code>,
+              <code>RandomInt</code>, <code>RandomFloat</code>,
+              <code>RandomBool</code>, <code>RandomChoice</code>,
+              <code>Now</code>, <code>UUID</code>,
+              <code>IncrementingInt</code>, <code>StaticValue</code>.
+            </li>
+            <li>
+              HTTP Client: wrapper <code>net/http</code> dengan retry, timeout,
+              base URL, dan JSON helpers. Konfigurasi via
+              <code>http_client.*</code> di <code>.env</code>.
+            </li>
+            <li>
+              Honeypot: proteksi form dari bot spam dengan field hidden dan
+              timestamp. Konfigurasi via <code>honeypot.*</code>.
+            </li>
+            <li>
+              Image Manipulation: resize, crop, rotate, flip, grayscale dengan
+              <code>LoadImage</code> dan <code>SaveImage</code>.
+            </li>
+            <li>
+              Email: SMTP email sender general dengan <code>EmailSender</code>,
+              <code>SendHTML</code>, dan <code>SendText</code>.
+            </li>
+            <li>
+              API Response: standardized JSON response dengan
+              <code>SuccessResponse</code>, <code>ErrorResponse</code>, dan
+              <code>PaginatedResponse</code>.
+            </li>
+            <li>
+              Content Negotiation: deteksi format respons (JSON/XML/HTML/Text)
+              dari Accept header.
+            </li>
+            <li>
+              File Download: helper download dengan resume support via range
+              requests.
+            </li>
+            <li>
+              Paginator: pagination helper dengan query string preservation dan
+              URL generation.
+            </li>
+            <li>
+              Localization: pluralization (EN/ID/RU) dan currency formatting.
+            </li>
+            <li>
+              Throttler: rate limiting per user dengan token bucket algorithm.
+              Konfigurasi via <code>throttler.*</code>.
+            </li>
+            <li>
+              View Cells: komponen view reusable yang bisa dipanggil dari
+              template via <code>view_cell</code> func.
+            </li>
+            <li>
+              Response Compression: gzip/deflate middleware dengan level
+              configurable via <code>compression.*</code>.
+            </li>
+            <li>
+              Input Sanitization: XSS prevention, HTML escaping, StripTags,
+              Slugify via <code>system.SanitizeXSS</code> dll.
+            </li>
+            <li>
+              Request Size Limiting: batas ukuran request body via middleware.
+              Konfigurasi via <code>request_size.*</code>.
+            </li>
+            <li>
+              Encryption Service: AES-GCM encryption/decryption dengan
+              <code>NewEncryptionService</code>.
+            </li>
+            <li>
+              Audit Logging: log aktivitas sensitif dengan
+              <code>system.Audit</code> dan <code>AuditMiddleware</code>.
+            </li>
+            <li>
+              Subresource Integrity (SRI): hash generation untuk CDN assets
+              via <code>GenerateSRI</code>.
+            </li>
+            <li>
+              SQL Injection Detection: deteksi pola SQL injection via
+              <code>DetectSQLInjection</code>.
+            </li>
+            <li>
+              SSE (Server-Sent Events): streaming response via
+              <code>NewSSEWriter</code>.
+            </li>
+            <li>
+              Connection Pool Monitoring: pool stats, health check, utilization
+              via <code>PoolMonitor</code>.
+            </li>
+            <li>
+              Database Query Cache: cache hasil query dengan invalidation via
+              <code>QueryCache</code>.
+            </li>
+            <li>
+              Throttler: rate limiting per user dengan token bucket algorithm.
+              Konfigurasi via <code>throttler.*</code>.
+            </li>
+            <li>
+              Localization: pluralization (EN/ID/RU) dan currency formatting.
+            </li>
+            <li>
+              Paginator: pagination helper dengan query string preservation.
+            </li>
+            <li>
+              Helpers: SlugifyURL, Truncate, FormatBytes, TimeAgo, SetCookie,
+              RedirectBack, ToJSON, dll.
+            </li>
+            <li>
+              DataTables: server-side processing helper untuk tabel interaktif
+              dengan <code>NewDataTablesProcessor</code> dan
+              <code>ProcessAndRespond</code>.
+            </li>
           <p>
             Endpoint operasional mencakup <code>/healthz</code> untuk liveness
             dan <code>/readyz</code> untuk readiness.

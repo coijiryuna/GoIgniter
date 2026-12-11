@@ -20,6 +20,7 @@ type BaseModel struct {
 	DB         *DB
 	TableName  string
 	PrimaryKey string
+	Dispatcher *EventDispatcher
 }
 
 func NewBaseModel(db *DB, tableName string) *BaseModel {
@@ -27,6 +28,19 @@ func NewBaseModel(db *DB, tableName string) *BaseModel {
 		DB:         db,
 		TableName:  tableName,
 		PrimaryKey: "id",
+		Dispatcher: DefaultDispatcher,
+	}
+}
+
+// SetDispatcher sets a custom event dispatcher for this model.
+func (m *BaseModel) SetDispatcher(dispatcher *EventDispatcher) {
+	m.Dispatcher = dispatcher
+}
+
+// dispatchEvent dispatches a model event if a dispatcher is available.
+func (m *BaseModel) dispatchEvent(eventName string, data ModelEventData) {
+	if m.Dispatcher != nil {
+		m.Dispatcher.DispatchModelEvent(eventName, data)
 	}
 }
 
@@ -113,13 +127,29 @@ func (m *BaseModel) Save(entity any) (int64, error) {
 	if len(data) == 0 {
 		return 0, fmt.Errorf("cannot save entity without data")
 	}
+
+	m.dispatchEvent(EventModelCreating, ModelEventData{
+		Model: entity,
+		Table: m.TableName,
+		Changes: data,
+	})
+
 	id, err := m.DB.Table(m.TableName).InsertGetID(data, m.PrimaryKey)
 	if err != nil {
 		return 0, err
 	}
+
 	if tracked, ok := entity.(modelEntity); ok {
 		tracked.ResetChanges(entity)
 	}
+
+	m.dispatchEvent(EventModelCreated, ModelEventData{
+		Model: entity,
+		Table: m.TableName,
+		ID:    id,
+		Changes: data,
+	})
+
 	return id, nil
 }
 
@@ -155,18 +185,50 @@ func (m *BaseModel) UpdateEntity(id any, entity any) (int64, error) {
 	if len(data) == 0 {
 		return 0, nil
 	}
+
+	m.dispatchEvent(EventModelUpdating, ModelEventData{
+		Model:   entity,
+		Table:   m.TableName,
+		ID:      id,
+		Changes: data,
+	})
+
 	affected, err := m.Update(id, data)
 	if err != nil {
 		return 0, err
 	}
 	if affected > 0 {
 		tracked.ResetChanges(entity)
+
+		m.dispatchEvent(EventModelUpdated, ModelEventData{
+			Model:   entity,
+			Table:   m.TableName,
+			ID:      id,
+			Changes: data,
+		})
 	}
 	return affected, nil
 }
 
 func (m *BaseModel) Delete(id any) (int64, error) {
-	return m.DB.Table(m.TableName).Delete(id, m.PrimaryKey)
+	m.dispatchEvent(EventModelDeleting, ModelEventData{
+		Table: m.TableName,
+		ID:    id,
+	})
+
+	affected, err := m.DB.Table(m.TableName).Delete(id, m.PrimaryKey)
+	if err != nil {
+		return 0, err
+	}
+
+	if affected > 0 {
+		m.dispatchEvent(EventModelDeleted, ModelEventData{
+			Table: m.TableName,
+			ID:    id,
+		})
+	}
+
+	return affected, nil
 }
 
 func isNilEntityValue(value any) bool {

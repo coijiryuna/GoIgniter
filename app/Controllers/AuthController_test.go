@@ -1,8 +1,10 @@
 package controllers
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,7 +32,14 @@ func TestAuthTemplatesRenderWithoutInlineScript(t *testing.T) {
 		},
 		{
 			name: "register.html",
-			data: map[string]any{"CSRFToken": "csrf", "Error": ""},
+			data: map[string]any{
+				"CSRFToken":   "csrf",
+				"Error":       "",
+				"Name":        "",
+				"Email":       "",
+				"FormError":   "",
+				"FieldErrors": map[string]string{},
+			},
 		},
 		{
 			name: "reset_password.html",
@@ -68,6 +77,56 @@ func TestAuthTemplatesRenderWithoutInlineScript(t *testing.T) {
 				t.Fatal("authentication templates must not rely on inline scripts blocked by the default CSP")
 			}
 		})
+	}
+}
+
+func TestRegisterReturnsStructuredValidationErrorsForJSON(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(
+		`{"name":"Go","email":"invalid","password":"short"}`,
+	))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+	response := httptest.NewRecorder()
+	controller := &AuthController{BaseController: system.BaseController{Writer: response, Request: request}}
+
+	controller.Register()
+
+	var result system.ValidationErrors
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("validation response should be JSON: %v", err)
+	}
+	if response.Code != http.StatusUnprocessableEntity ||
+		result.Form == "" ||
+		result.Fields["email"] == "" ||
+		result.Fields["password"] == "" {
+		t.Fatalf("unexpected validation response: status=%d result=%+v", response.Code, result)
+	}
+}
+
+func TestRegisterRendersEscapedFieldErrorsForHTML(t *testing.T) {
+	system.ConfigureDefaultTemplateRenderer(filepath.Join("..", "Views"), "development")
+	request := httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(url.Values{
+		"name":     {"<script>alert(1)</script>"},
+		"email":    {"invalid"},
+		"password": {"valid-password"},
+	}.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("Accept", "text/html")
+	response := httptest.NewRecorder()
+	controller := &AuthController{BaseController: system.BaseController{Writer: response, Request: request}}
+
+	controller.Register()
+
+	body := response.Body.String()
+	if response.Code != http.StatusUnprocessableEntity ||
+		response.Header().Get("Content-Type") != "text/html; charset=utf-8" ||
+		!strings.Contains(body, "Periksa kembali data yang ditandai.") ||
+		!strings.Contains(body, "Email harus berupa email yang valid.") ||
+		!strings.Contains(body, `value="&lt;script&gt;alert(1)&lt;/script&gt;"`) {
+		t.Fatalf("unexpected HTML validation response: status=%d headers=%v body=%s", response.Code, response.Header(), body)
+	}
+	if strings.Contains(body, "<script>alert(1)</script>") {
+		t.Fatal("submitted field values must be escaped in the validation form")
 	}
 }
 

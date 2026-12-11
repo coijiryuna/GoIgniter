@@ -17,6 +17,14 @@ type RedisCacheBackend struct {
 	prefix string
 }
 
+func (r *RedisCacheBackend) Client() *redis.Client {
+	return r.client
+}
+
+func (r *RedisCacheBackend) Prefix() string {
+	return r.prefix
+}
+
 func NewRedisCacheBackend(options *redis.Options, prefix string) (*RedisCacheBackend, error) {
 	if options == nil || strings.TrimSpace(options.Addr) == "" {
 		return nil, errors.New("Redis cache address is required")

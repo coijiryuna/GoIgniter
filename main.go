@@ -31,6 +31,18 @@ func run(args []string) error {
 		slog.Info(".env tidak ditemukan; menggunakan environment process")
 	}
 
+	if len(args) > 1 && args[1] == "routes" {
+		return runRoutesCommand()
+	}
+	if len(args) > 1 && args[1] == "config:validate" {
+		return runConfigValidateCommand()
+	}
+	if len(args) > 1 && args[1] == "make:filter" {
+		return runFilterCommand(args)
+	}
+	if len(args) > 1 && args[1] == "make:command" {
+		return runCommandCommand(args)
+	}
 	if len(args) > 1 && args[1] == "make:controller" {
 		runControllerCommand(args)
 		return nil
@@ -82,6 +94,7 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("konfigurasi server tidak valid: %w", err)
 	}
+	app.Debug = appConfig.App.Environment == "development"
 	if err := system.ConfigureDefaultServerSessionsWithOptions(appConfig.Session.SystemOptions()); err != nil {
 		return fmt.Errorf("gagal menginisialisasi session store: %w", err)
 	}
@@ -142,6 +155,91 @@ func run(args []string) error {
 	defer stop()
 	sessionsTransferred = true
 	return app.RunContext(ctx, appConfig.Server.Address)
+}
+
+func runRoutesCommand() error {
+	appConfig, err := config.LoadFromEnvironment()
+	if err != nil {
+		return err
+	}
+	router := system.NewRouter()
+	config.RegisterRoutes(router, appConfig)
+	fmt.Printf("%-7s %-32s %s\\n", "METHOD", "PATH", "NAME")
+	for _, route := range router.Routes() {
+		name := route.Name
+		if name == "" {
+			name = "-"
+		}
+		fmt.Printf("%-7s %-32s %s\\n", route.Method, route.Path, name)
+	}
+	return nil
+}
+
+func runConfigValidateCommand() error {
+	if _, err := config.LoadFromEnvironment(); err != nil {
+		return err
+	}
+	fmt.Println("Configuration valid")
+	return nil
+}
+
+func runFilterCommand(args []string) error {
+	if len(args) != 3 || !validControllerName(args[2]) {
+		return errors.New("usage: go run main.go make:filter FilterName")
+	}
+	name := args[2]
+	path := "app/Filters/" + name + ".go"
+	if err := os.MkdirAll("app/Filters", 0755); err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); err == nil {
+		return fmt.Errorf("filter already exists: %s", path)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	template := `package filters
+
+import "goigniter/system"
+
+// ` + name + ` is a generated request filter.
+type ` + name + ` struct{}
+
+func (` + name + `) Before(*system.RequestContext) bool { return true }
+func (` + name + `) After(*system.RequestContext) {}
+`
+	if err := os.WriteFile(path, []byte(template), 0644); err != nil {
+		return err
+	}
+	fmt.Println("Filter created:", path)
+	return nil
+}
+
+func runCommandCommand(args []string) error {
+	if len(args) != 3 || !validControllerName(args[2]) {
+		return errors.New("usage: go run main.go make:command CommandName")
+	}
+	name := args[2]
+	path := "app/Commands/" + name + ".go"
+	if err := os.MkdirAll("app/Commands", 0755); err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); err == nil {
+		return fmt.Errorf("command already exists: %s", path)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	template := `package commands
+
+// ` + name + ` is a generated application command.
+type ` + name + ` struct{}
+
+func (c ` + name + `) Run(args []string) error { return nil }
+`
+	if err := os.WriteFile(path, []byte(template), 0644); err != nil {
+		return err
+	}
+	fmt.Println("Command created:", path)
+	return nil
 }
 
 func runMigrationCommand(args []string, databaseConfig config.DatabaseConfig) error {

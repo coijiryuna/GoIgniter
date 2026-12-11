@@ -50,8 +50,62 @@ Kerjakan berurutan; item selesai sudah diuji pada project saat ini.
 - [x] OIDC login Google dan provider OIDC generik dengan state, nonce, dan PKCE.
 - [x] Config, halaman login/register/reset, dokumentasi route, dan tes fokus.
 
+## Tahap 6 — Penyempurnaan framework (dikerjakan berurutan)
+
+- [x] Error handling terpusat untuk panic, 404, dan 405; respons production aman, detail hanya di development.
+- [x] Debug toolbar development-only untuk route, filter, query, durasi, dan memori.
+- [x] Validasi request terpadu dengan pesan field/form yang konsisten.
+- [x] CLI inspeksi dan scaffolding tambahan (`routes`, `make:filter`, `make:command`, validasi config).
+- [x] Localization/i18n dasar dengan locale fallback dan translator key-based.
+- [x] Event system/hooks untuk mengurangi coupling antar fitur.
+- [x] Factory data untuk testing model dan database.
+- [x] HTTP response caching dengan Cache-Control dan ETag.
+- [x] Job queue dan scheduler untuk pekerjaan latar/terjadwal.
+
+## Tahap 7 — Adopsi fitur CodeIgniter 4 (dikerjakan berurutan)
+
+- [x] View Cells: komponen view reusable yang bisa dipanggil dari template.
+- [x] HTTP Client: wrapper net/http untuk request eksternal dengan retry dan timeout.
+- [x] Honeypot: proteksi form dari bot spam.
+- [x] Image Manipulation: resize, crop, watermark gambar.
+- [x] Email: SMTP email sending general (reusable dari Shield).
+- [x] API Response Formatting: standardized JSON response structure.
+- [x] Content Negotiation: deteksi format respons berdasarkan Accept header.
+- [x] File Download: helper untuk download file dengan resume support.
+- [x] Paginator: pagination helper yang lebih lengkap dengan query string preservation.
+- [x] Localization: pluralization dan currency formatting.
+- [x] Throttler: rate limiting per user (selain per IP).
+- [x] CLI: commands tambahan (serve, cache:clear, db:seed, dll).
+- [x] Task Scheduler: cron-like scheduler yang lebih robust.
+- [x] UserAgent: parsing user agent string untuk deteksi browser, platform, robot, dan device.
+
+## Tahap 8 — Performa dan keamanan tambahan (dikerjakan berurutan)
+
+- [x] Response Compression: gzip/brotli middleware untuk response.
+- [x] Database Query Cache: cache hasil query dengan invalidation.
+- [x] Template Precompilation: compile template saat build, bukan runtime (Go html/template caching).
+- [x] Connection Pool Monitoring: metrics untuk pool usage.
+- [x] Request/Response Streaming: streaming untuk large payloads.
+- [x] Input Sanitization: XSS prevention, HTML escaping.
+- [x] Output Encoding: automatic escaping di template (Go html/template).
+- [x] Subresource Integrity (SRI): hash untuk CDN assets.
+- [x] Request Size Limiting: batas ukuran request body.
+- [x] SQL Injection Detection: deteksi pola SQL injection.
+- [x] Audit Logging: log aktivitas sensitif.
+- [x] Encryption at Rest: enkripsi data sensitif di database (via EncryptedField).
+- [x] Rate Limiting per Endpoint: granular rate limits (via EndpointRateLimiter).
+- [x] View Parser: simple template parser (CI4 style).
+- [x] Encryption Service: AES encryption/decryption helper.
+- [x] Redirect Helper: redirect dengan flash data.
+- [x] URL Helper: URL manipulation helpers.
+- [x] Array Helper: array manipulation functions.
+- [x] String Helper: string manipulation (slugify, dll).
+- [x] Number Helper: number formatting helpers.
+- [x] Date Helper: date manipulation helpers.
+- [x] Cookie Helper: advanced cookie management.
+
 Jalankan `go run main.go migrate` secara eksplisit sebelum menggunakan Shield.
 Seluruh skema Auth/Shield dikonsolidasikan dalam satu migrasi,
 `migrations/002_create_auth_tables.sql`; migrasi belum dijalankan terhadap
-database aktif. Kompatibilitas migrasi `001_create_users.sql` dan
-`002_create_auth_tables.sql` dengan PostgreSQL belum diverifikasi.
+database aktif. Varian migrasi PostgreSQL tersedia untuk skema users dan Auth,
+tetapi belum diverifikasi lewat integrasi ke server PostgreSQL.

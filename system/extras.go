@@ -130,33 +130,43 @@ func (s *SessionManager) Get(r *http.Request, name string) (string, bool) {
 // SimpleValidator meniru Validasi Input CI4.
 type SimpleValidator struct {
 	Errors map[string]string
+	labels map[string]string
 }
 
 func NewValidator() *SimpleValidator {
-	return &SimpleValidator{Errors: make(map[string]string)}
+	return &SimpleValidator{
+		Errors: make(map[string]string),
+		labels: make(map[string]string),
+	}
 }
 
 func (v *SimpleValidator) Required(field string, val string) {
 	if strings.TrimSpace(val) == "" {
-		v.addError(field, field+" wajib diisi.")
+		v.addError(field, v.fieldLabel(field)+" wajib diisi.")
 	}
 }
 
 func (v *SimpleValidator) MinLen(field string, val string, min int) {
 	if utf8.RuneCountInString(val) < min {
-		v.addError(field, field+" minimal "+strconv.Itoa(min)+" karakter.")
+		v.addError(field, v.fieldLabel(field)+" minimal "+strconv.Itoa(min)+" karakter.")
 	}
 }
 
 func (v *SimpleValidator) MaxLen(field string, val string, max int) {
 	if max >= 0 && utf8.RuneCountInString(val) > max {
-		v.addError(field, field+" maksimal "+strconv.Itoa(max)+" karakter.")
+		v.addError(field, v.fieldLabel(field)+" maksimal "+strconv.Itoa(max)+" karakter.")
+	}
+}
+
+func (v *SimpleValidator) MinBytes(field string, val string, min int) {
+	if len(val) < min {
+		v.addError(field, v.fieldLabel(field)+" minimal "+strconv.Itoa(min)+" byte.")
 	}
 }
 
 func (v *SimpleValidator) MaxBytes(field string, val string, max int) {
 	if max >= 0 && len(val) > max {
-		v.addError(field, field+" melebihi batas ukuran.")
+		v.addError(field, v.fieldLabel(field)+" melebihi batas ukuran.")
 	}
 }
 
@@ -166,7 +176,7 @@ func (v *SimpleValidator) Email(field string, val string) {
 	}
 	address, err := mail.ParseAddress(val)
 	if err != nil || address.Address != val {
-		v.addError(field, field+" harus berupa email yang valid.")
+		v.addError(field, v.fieldLabel(field)+" harus berupa email yang valid.")
 	}
 }
 
@@ -176,7 +186,7 @@ func (v *SimpleValidator) In(field, val string, allowed ...string) {
 			return
 		}
 	}
-	v.addError(field, field+" memiliki nilai yang tidak valid.")
+	v.addError(field, v.fieldLabel(field)+" memiliki nilai yang tidak valid.")
 }
 
 func (v *SimpleValidator) Numeric(field, val string) {
@@ -185,7 +195,7 @@ func (v *SimpleValidator) Numeric(field, val string) {
 	}
 	number, err := strconv.ParseFloat(val, 64)
 	if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
-		v.addError(field, field+" harus berupa angka.")
+		v.addError(field, v.fieldLabel(field)+" harus berupa angka.")
 	}
 }
 
@@ -195,19 +205,26 @@ func (v *SimpleValidator) URL(field, val string) {
 	}
 	parsed, err := url.ParseRequestURI(val)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		v.addError(field, field+" harus berupa URL HTTP/HTTPS yang valid.")
+		v.addError(field, v.fieldLabel(field)+" harus berupa URL HTTP/HTTPS yang valid.")
 	}
 }
 
 func (v *SimpleValidator) Matches(field, val, pattern string) {
 	re, err := regexp.Compile(pattern)
 	if err != nil {
-		v.addError(field, "Aturan validasi untuk "+field+" tidak valid.")
+		v.addError(field, "Aturan validasi untuk "+v.fieldLabel(field)+" tidak valid.")
 		return
 	}
 	if !re.MatchString(val) {
-		v.addError(field, field+" memiliki format yang tidak valid.")
+		v.addError(field, v.fieldLabel(field)+" memiliki format yang tidak valid.")
 	}
+}
+
+func (v *SimpleValidator) fieldLabel(field string) string {
+	if label := v.labels[field]; label != "" {
+		return label
+	}
+	return field
 }
 
 func (v *SimpleValidator) addError(field, message string) {

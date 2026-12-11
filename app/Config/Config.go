@@ -12,14 +12,23 @@ import (
 )
 
 type Config struct {
-	App       AppConfig
-	Server    ServerConfig
-	Database  DatabaseConfig
-	Session   SessionConfig
-	Security  SecurityConfig
-	Auth      shield.Config
-	Cache     CacheConfig
-	Templates TemplateConfig
+	App            AppConfig
+	Server         ServerConfig
+	Database       DatabaseConfig
+	Session        SessionConfig
+	Security       SecurityConfig
+	Auth           shield.Config
+	Cache          CacheConfig
+	ResponseCache  ResponseCacheConfig
+	Queue          QueueConfig
+	HTTPClient     HTTPClientConfig
+	Honeypot       HoneypotConfig
+	Throttler      ThrottlerConfig
+	Paginator      PaginatorConfig
+	Localization   LocalizationConfig
+	Compression    CompressionConfig
+	RequestSize    RequestSizeConfig
+	Templates      TemplateConfig
 }
 
 type AppConfig struct {
@@ -78,16 +87,61 @@ func LoadFromEnvironment() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	responseCacheConfig, err := loadResponseCacheConfig(sessionConfig.Redis)
+	if err != nil {
+		return Config{}, err
+	}
+	queueConfig, err := loadQueueConfig(sessionConfig.Redis)
+	if err != nil {
+		return Config{}, err
+	}
+	httpClientConfig, err := loadHTTPClientConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	honeypotConfig, err := loadHoneypotConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	throttlerConfig, err := loadThrottlerConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	paginatorConfig, err := loadPaginatorConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	localizationConfig, err := loadLocalizationConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	compressionConfig, err := loadCompressionConfig()
+	if err != nil {
+		return Config{}, err
+	}
+	requestSizeConfig, err := loadRequestSizeConfig()
+	if err != nil {
+		return Config{}, err
+	}
 
 	return Config{
-		App:       appConfig,
-		Server:    serverConfig,
-		Database:  databaseConfig,
-		Session:   sessionConfig,
-		Security:  securityConfig,
-		Auth:      authConfig,
-		Cache:     cacheConfig,
-		Templates: TemplateConfig{Directory: envValue("app.views_path", "app/Views")},
+		App:            appConfig,
+		Server:         serverConfig,
+		Database:       databaseConfig,
+		Session:        sessionConfig,
+		Security:       securityConfig,
+		Auth:           authConfig,
+		Cache:          cacheConfig,
+		ResponseCache:  responseCacheConfig,
+		Queue:          queueConfig,
+		HTTPClient:     httpClientConfig,
+		Honeypot:       honeypotConfig,
+		Throttler:      throttlerConfig,
+		Paginator:      paginatorConfig,
+		Localization:   localizationConfig,
+		Compression:    compressionConfig,
+		RequestSize:    requestSizeConfig,
+		Templates:      TemplateConfig{Directory: envValue("app.views_path", "app/Views")},
 	}, nil
 }
 

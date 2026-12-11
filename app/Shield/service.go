@@ -40,6 +40,7 @@ type Service struct {
 	DB     *system.DB
 	Config Config
 	Mailer Mailer
+	ctx    context.Context
 }
 
 type User struct {
@@ -68,11 +69,21 @@ func NewService(config Config, db *system.DB) *Service {
 	return &Service{Config: config, DB: db}
 }
 
+// WithContext returns a request-scoped service handle without mutating shared configuration.
+func (service *Service) WithContext(ctx context.Context) *Service {
+	if service == nil {
+		return nil
+	}
+	scoped := *service
+	scoped.ctx = ctx
+	return &scoped
+}
+
 func (service *Service) database() (*system.DB, error) {
 	if service.DB != nil {
-		return service.DB, nil
+		return service.DB.WithContext(service.ctx), nil
 	}
-	return system.DefaultDB()
+	return system.DefaultDBContext(service.ctx)
 }
 
 func (service *Service) Register(name, email, password string) (User, string, error) {

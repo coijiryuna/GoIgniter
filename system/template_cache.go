@@ -52,6 +52,19 @@ func (r *TemplateRenderer) RenderPartial(writer http.ResponseWriter, name string
 	return r.Render(writer, name, data)
 }
 
+// RenderToWriter renders a template to an io.Writer.
+func (r *TemplateRenderer) RenderToWriter(writer interface{ Write([]byte) (int, error) }, name string, data any) error {
+	path, err := r.resolvePath(name)
+	if err != nil {
+		return err
+	}
+	tmpl, err := r.template([]string{path})
+	if err != nil {
+		return err
+	}
+	return tmpl.ExecuteTemplate(writer, filepath.Base(name), data)
+}
+
 func (r *TemplateRenderer) renderFiles(writer http.ResponseWriter, names []string, executeName string, data any) error {
 	paths := make([]string, 0, len(names))
 	for _, name := range names {

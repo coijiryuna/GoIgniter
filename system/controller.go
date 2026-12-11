@@ -59,6 +59,11 @@ func (c *BaseController) JSON(status int, data any) error {
 	return json.NewEncoder(c.Writer).Encode(data)
 }
 
+// UserAgent returns the parsed user agent from the request.
+func (c *BaseController) UserAgent() *UserAgent {
+	return NewUserAgent(c.Request.UserAgent())
+}
+
 // Param returns a dynamic route parameter.
 func (c *BaseController) Param(name string) string {
 	if c.Params == nil {

@@ -64,6 +64,10 @@ go run main.go make:entity Product
 go run main.go make:model Product
 go run main.go make:migration create_products
 go run main.go make:seeder UserSeeder
+go run main.go make:filter AuditFilter
+go run main.go make:command SyncCommand
+go run main.go routes
+go run main.go config:validate
 go run main.go migrate
 go run main.go migrate:rollback
 go run main.go db:seed
@@ -75,6 +79,18 @@ Seeder SQL disimpan di `database/seeders/`. `db:seed` menjalankan semua file
 Seeder tidak dicatat sebagai sudah berjalan, sehingga dapat dijalankan ulang:
 buat operasi seed idempotent (misalnya dengan unique key dan upsert).
 
+`routes` menampilkan method, path, dan nama seluruh route terdaftar.
+`config:validate` memuat dan memvalidasi seluruh konfigurasi environment tanpa
+memulai server. Generator filter dan command menolak nama tidak valid atau file
+yang sudah ada.
+
+## Localization/i18n
+
+`system.NewTranslator(fallback)` membuat translator key-based yang aman untuk
+penggunaan bersamaan. Daftarkan pesan dengan `Add(locale, messages)`, lalu baca
+dengan `T(locale, key, args...)`. Locale seperti `id-ID` dinormalisasi menjadi
+`id`; key yang tidak tersedia memakai fallback, lalu mengembalikan key.
+
 Migration runner mendukung file SQL generik serta varian per driver. File
 `NamaMigration.postgres.sql` dipilih untuk PostgreSQL jika tersedia; jika tidak,
 runner menggunakan `NamaMigration.sql`. Rollback PostgreSQL dapat memakai
@@ -83,6 +99,20 @@ Migrations `001` dan `002` menyediakan SQL PostgreSQL khusus; migration avatar
 `003` memakai SQL yang sama untuk MySQL dan PostgreSQL. Pada PostgreSQL,
 `updated_at` tidak mendapat perilaku otomatis MySQL; endpoint aplikasi yang
 mengubah user menetapkan timestamp tersebut secara eksplisit.
+
+Error handler aplikasi memulihkan panic pada HTTP handler, mencatat stack trace
+beserta request ID ke logger, dan memakai respons generik pada production.
+Set `CI_ENVIRONMENT=development` untuk menyertakan diagnostik pada halaman/API
+error lokal; jangan gunakan mode development di production. Error 404/405
+menggunakan renderer yang sama, dengan HTML untuk browser dan JSON untuk client
+yang meminta JSON.
+
+Pada mode development, debug toolbar disisipkan pada respons HTML sukses
+berukuran hingga 2 MiB. Toolbar menampilkan route, filter, request ID, durasi,
+heap proses, dan timing query database tanpa parameter SQL. Untuk mencatat query,
+gunakan handle request-scoped melalui `DefaultDBContext(request.Context())`
+atau `db.WithContext(request.Context())`. Toolbar tidak aktif di luar mode debug
+dan tidak disisipkan ke respons streaming.
 
 ## Konfigurasi (.env)
 
@@ -309,7 +339,7 @@ proxy yang Anda kendalikan.
 - **Storage abstraction**: interface `UploadStorage` dan private local backend dengan random filename
 - **Testing**: HTTP test client in-process, opt-in database integration tests, dan benchmark router/template/pool
 - **Migration safety**: migration dan rollback menggunakan transaction (perhatikan batasan DDL MySQL)
-- **Validation**: `system.NewValidator()` — Required, Email, MinLen, MaxLen, MaxBytes, In, Numeric, URL, Matches
+- **Validation**: `system.NewValidator().ValidateRequest(...)` untuk form URL-encoded, multipart, dan JSON (batas body 1 MiB); `Result()` memberi pesan konsisten berbentuk `form` dan `fields`. Mendukung Required, Email, MinLen/MaxLen, MinBytes/MaxBytes, In, Numeric, URL, dan Matches.
 - **Upload helper**: `system.SaveUploadedFile()` — MIME allowlist, size cap, nama acak, storage di luar `public/`
 - **Cache**: `cfg.Cache.New()` — konfigurasi app bertipe dengan backend Memory/Redis; cache memakai JSON, TTL, dan error eksplisit
 - **Security**: `system.NewSecurity(tokenName, headerName, expires)` — CSRF token & security headers
@@ -328,6 +358,413 @@ if err := cache.Set("user:42", user, 5*time.Minute); err != nil {
 }
 var cachedUser User
 found, err := cache.GetInto("user:42", &cachedUser)
+```
+
+## Response Cache (HTTP)
+
+Middleware cache untuk respons HTTP dengan ETag dan Cache-Control:
+
+```go
+if cfg.ResponseCache.Enabled {
+    store, err := cfg.ResponseCache.NewStore()
+    if err != nil {
+        return err
+    }
+    cache := system.NewResponseCache(store, cfg.ResponseCache.TTL)
+    app.Router.Use(cache.Middleware)
+}
+```
+
+Middleware hanya meng-cache GET dan HEAD requests. Mendukung conditional requests via `If-None-Match` (ETag) dan `If-Modified-Since`. Response cache menggunakan Cache-Control header yang dapat disetel per-response:
+
+```go
+system.CacheFor(w, 3600)        // public, max-age=3600
+system.PrivateCacheFor(w, 600)  // private, max-age=600
+system.NoCache(w)              // no-store, no-cache, must-revalidate
+```
+
+## Event System
+
+Event dispatcher thread-safe untuk mengurangi coupling antar fitur:
+
+```go
+// Register handler
+system.Listen("user.created", func(e system.Event) {
+    data := e.Data.(system.ModelEventData)
+    log.Println("User created:", data.ID)
+})
+
+// Dispatch event
+system.Dispatch(system.Event{
+    Name: "user.created",
+    Data: system.ModelEventData{Table: "users", ID: 42},
+})
+
+// One-time handler
+system.ListenOnce("app.ready", func(e system.Event) {
+    log.Println("App is ready")
+})
+```
+
+Model events otomatis di-dispatch oleh BaseModel: `model.creating`, `model.created`, `model.updating`, `model.updated`, `model.deleting`, `model.deleted`.
+
+## Job Queue & Scheduler
+
+Background job processing dengan worker pool dan retry logic:
+
+```go
+if cfg.Queue.Enabled {
+    queue, _ := cfg.Queue.NewJobQueue()
+    queue.RegisterHandler("send-email", func(ctx context.Context, job *system.Job) error {
+        var payload EmailPayload
+        json.Unmarshal(job.Payload, &payload)
+        return sendEmail(payload)
+    })
+    queue.Start()
+    defer queue.Stop()
+
+    // Enqueue job
+    job, _ := queue.Enqueue("send-email", EmailPayload{To: "user@example.com"})
+
+    // Schedule job for later
+    queue.Schedule("send-email", payload, time.Now().Add(1*time.Hour))
+}
+```
+
+Scheduler untuk recurring jobs:
+
+```go
+if cfg.Queue.Scheduler.Enabled {
+    scheduler := cfg.Queue.NewScheduler(queue)
+    scheduler.AddJob("cleanup", "@daily", "cleanup", nil)
+    scheduler.AddJob("sync", "@every 30m", "sync-data", payload)
+    scheduler.Start()
+    defer scheduler.Stop()
+}
+```
+
+Spec yang didukung: `@hourly`, `@daily`, `@weekly`, `@monthly`, `@every <duration>`.
+
+## Factory (Testing)
+
+Factory untuk generate test data:
+
+```go
+system.Define(reflect.TypeOf(User{}), map[string]system.FactoryAttr{
+    "Name":  system.RandomString(10),
+    "Email": system.RandomEmail(),
+    "Age":   system.RandomInt(18, 80),
+    "Active": func() any { return true },
+})
+
+user, _ := system.Make(reflect.TypeOf(User{}))
+users, _ := system.MakeMany(reflect.TypeOf(User{}), 5)
+
+// Built-in generators
+system.RandomString(10)
+system.RandomEmail()
+system.RandomInt(1, 100)
+system.RandomFloat(0.0, 1.0)
+system.RandomBool()
+system.RandomChoice("a", "b", "c")
+system.Now()
+system.UUID()
+system.IncrementingInt(1)
+system.StaticValue("constant")
+```
+
+## Fitur Tambahan (Tahap 7)
+
+### HTTP Client
+
+Wrapper `net/http` dengan retry dan timeout:
+
+```go
+client := system.NewHTTPClient(
+    system.WithTimeout(30*time.Second),
+    system.WithRetries(3),
+    system.WithBaseURL("https://api.example.com"),
+)
+resp, err := client.Get("/users")
+resp, err := client.PostJSON("/users", map[string]string{"name": "Ada"})
+```
+
+Atau gunakan default client: `system.HTTPGet(url)`, `system.HTTPPostJSON(url, data)`.
+
+### Honeypot
+
+Proteksi form dari bot spam:
+
+```go
+honeypot := cfg.Honeypot.New()
+// Di template: {{honeypot.HTML}}
+// Di handler: if !honeypot.Check(r) { /* bot detected */ }
+```
+
+### Throttler
+
+Rate limiting per user (token bucket algorithm):
+
+```go
+throttler := cfg.Throttler.New()
+if !throttler.Allow(userID) {
+    // Too many requests
+}
+```
+
+### Paginator
+
+Pagination helper dengan query string preservation:
+
+```go
+paginator := cfg.Paginator.NewPaginator(page, total)
+paginator.SetBaseURL("/users")
+paginator.AddQueryParam("search", query)
+// paginator.PrevURL(), paginator.NextURL(), paginator.PageNumbers(5)
+```
+
+### Localization
+
+Pluralization dan currency formatting:
+
+```go
+system.Plural("en", "item", 5)  // "items"
+system.Pluralize("en", 5, "item", "items")  // "items"
+system.FormatCurrency(1234.56)  // "$1,234.56"
+```
+
+### Email
+
+SMTP email sending:
+
+```go
+sender := system.NewEmailSender(system.EmailConfig{
+    Host: "smtp.example.com", Port: 587,
+    Username: "user", Password: "pass",
+    From: "noreply@example.com",
+})
+sender.SendHTML([]string{"user@example.com"}, "Subject", "<h1>Hello</h1>")
+```
+
+### Image Manipulation
+
+Resize, crop, rotate, flip, grayscale:
+
+```go
+img, _ := system.LoadImage("photo.jpg")
+resized := system.DefaultImageManipulator.Resize(img, 200, 200)
+system.SaveImage(resized, "thumb.jpg", 90)
+```
+
+### API Response Formatting
+
+Standardized JSON response:
+
+```go
+system.SuccessResponse(w, 200, data, "OK")
+system.ErrorResponse(w, 400, "invalid input")
+system.PaginatedResponse(w, 200, data, system.APIMeta{Page: 1, Total: 100})
+```
+
+### Content Negotiation
+
+Deteksi format respons dari Accept header:
+
+```go
+format := system.NegotiateFormat(r)  // "json", "xml", "html", "text"
+```
+
+### File Download
+
+Download file dengan resume support:
+
+```go
+system.Download(w, "file.pdf", "document.pdf")
+system.DownloadRange(w, r, "file.pdf", "document.pdf")  // resumable
+```
+
+### View Cells
+
+Komponen view reusable:
+
+```go
+system.RegisterViewCell("greeting", func(params map[string]any) (any, error) {
+    return map[string]any{"Name": params["name"]}, nil
+}, "greeting.html")
+// Di template: {{view_cell "greeting" "name" "John"}}
+```
+
+### View Cells
+
+Komponen view reusable:
+
+```go
+system.RegisterViewCell("greeting", func(params map[string]any) (any, error) {
+    return map[string]any{"Name": params["name"]}, nil
+}, "greeting.html")
+// Di template: {{view_cell "greeting" "name" "John"}}
+```
+
+## Performa dan Keamanan (Tahap 8)
+
+### Response Compression
+
+Gzip/deflate middleware:
+
+```go
+compression := cfg.Compression.New()
+if compression != nil {
+    app.Router.Use(compression.Middleware)
+}
+```
+
+### Input Sanitization
+
+XSS prevention dan HTML escaping:
+
+```go
+system.SanitizeXSS(input)       // HTML escape + remove scripts
+system.SanitizeHTML(input)      // HTML escape
+system.StripHTMLTags(input)     // Remove HTML tags
+system.Slugify(input)           // URL-friendly slug
+```
+
+### Request Size Limiting
+
+Batas ukuran request body:
+
+```go
+limiter := cfg.RequestSize.New()
+app.Router.Use(limiter.Middleware)
+```
+
+### Encryption Service
+
+AES-GCM encryption/decryption:
+
+```go
+svc, _ := system.NewEncryptionService("32-byte-key-here!!!!!!!!!!!!!!!")
+encrypted, _ := svc.Encrypt("secret data")
+decrypted, _ := svc.Decrypt(encrypted)
+```
+
+### Audit Logging
+
+Log aktivitas sensitif:
+
+```go
+system.Audit(system.AuditEntry{
+    UserID:   userID,
+    Action:   "DELETE",
+    Resource: "users",
+    Success:  true,
+})
+```
+
+### Subresource Integrity (SRI)
+
+Hash untuk CDN assets:
+
+```go
+sri := system.GenerateSRI(content, "sha256")
+// <script src="..." integrity="sha256-...">
+```
+
+### SQL Injection Detection
+
+Deteksi pola SQL injection:
+
+```go
+if system.DetectSQLInjection(input) {
+    // Block request
+}
+```
+
+### SSE (Server-Sent Events)
+
+Streaming response:
+
+```go
+sse, _ := system.NewSSEWriter(w)
+sse.Send("update", "data")
+sse.SendJSON("update", map[string]any{"count": 42})
+```
+
+### Connection Pool Monitoring
+
+Monitor database pool:
+
+```go
+monitor := system.NewPoolMonitor(db)
+stats := monitor.Stats()
+fmt.Println(monitor.Utilization())  // percentage
+```
+
+### Database Query Cache
+
+Cache hasil query:
+
+```go
+qc := system.NewQueryCache(cache, 5*time.Minute)
+result, found := qc.Get("users:active")
+if !found {
+    result, _ = db.Table("users").Where("active", true).Get()
+    qc.Set("users:active", result)
+}
+```
+
+### Throttler
+
+Rate limiting per user:
+
+```go
+throttler := cfg.Throttler.New()
+if !throttler.Allow(userID) {
+    // Too many requests
+}
+```
+
+### Localization
+
+Pluralization dan currency formatting:
+
+```go
+system.Plural("en", "item", 5)       // "items"
+system.FormatCurrency(1234.56)        // "$1,234.56"
+```
+
+### Paginator
+
+Pagination helper:
+
+```go
+paginator := cfg.Paginator.NewPaginator(page, total)
+paginator.SetBaseURL("/users")
+paginator.AddQueryParam("search", query)
+// paginator.PrevURL(), paginator.NextURL(), paginator.PageNumbers(5)
+```
+
+### Helpers
+
+Utility functions:
+
+```go
+system.SlugifyURL("Hello World")     // "hello-world"
+system.Truncate("long text", 10)     // "long text..."
+system.FormatBytes(1024)            // "1.0 KB"
+system.TimeAgo(time.Now())           // "just now"
+system.SetCookie(w, "session", val, 3600, "/")
+system.RedirectBack(w, r)
+```
+
+### DataTables
+
+Server-side processing helper untuk tabel interaktif:
+
+```go
+processor := system.NewDataTablesProcessor([]string{"id", "name", "email"})
+// Di handler:
+processor.ProcessAndRespond(w, r, data)
 ```
 
 Lihat [ROADMAP.md](./ROADMAP.md) untuk checklist fitur yang sudah selesai dan

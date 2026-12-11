@@ -21,6 +21,7 @@ type DB struct {
 	sql         *sql.DB
 	driverName  string
 	tablePrefix string
+	observer    *debugRequestStats
 }
 
 // DatabaseOptions configures a database pool without coupling the system
@@ -68,6 +69,7 @@ type Tx struct {
 	sql         *sql.Tx
 	driverName  string
 	tablePrefix string
+	observer    *debugRequestStats
 }
 
 func (tx *Tx) Table(table string) *QueryBuilder {
@@ -77,6 +79,7 @@ func (tx *Tx) Table(table string) *QueryBuilder {
 		driverName:  tx.driverName,
 		tablePrefix: tx.tablePrefix,
 		tableName:   prefixedTable,
+		observer:    tx.observer,
 	}
 	if !validSQLIdentifier(prefixedTable) {
 		builder.err = fmt.Errorf("invalid table name %q", table)
@@ -85,11 +88,23 @@ func (tx *Tx) Table(table string) *QueryBuilder {
 }
 
 func (tx *Tx) Exec(query string, args ...any) (sql.Result, error) {
-	return tx.sql.Exec(query, args...)
+	started := time.Now()
+	result, err := tx.sql.Exec(query, args...)
+	tx.recordQuery(query, started, err)
+	return result, err
 }
 
 func (tx *Tx) Query(query string, args ...any) (*sql.Rows, error) {
-	return tx.sql.Query(query, args...)
+	started := time.Now()
+	rows, err := tx.sql.Query(query, args...)
+	tx.recordQuery(query, started, err)
+	return rows, err
+}
+
+func (tx *Tx) recordQuery(_ string, started time.Time, err error) {
+	if tx.observer != nil {
+		tx.observer.recordQuery(time.Since(started), err)
+	}
 }
 
 // Transaction runs fn atomically and rolls back if fn returns an error.
@@ -108,6 +123,7 @@ func (db *DB) Transaction(ctx context.Context, fn func(*Tx) error) error {
 		sql:         tx,
 		driverName:  db.driverName,
 		tablePrefix: db.tablePrefix,
+		observer:    db.observer,
 	}
 	if err := fn(wrapped); err != nil {
 		if rollbackErr := tx.Rollback(); rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
@@ -183,7 +199,7 @@ func DefaultDBContext(ctx context.Context) (*DB, error) {
 	defaultDBMu.Lock()
 	defer defaultDBMu.Unlock()
 	if defaultDB != nil {
-		return defaultDB, nil
+		return defaultDB.WithContext(ctx), nil
 	}
 
 	if defaultDBOptions == nil {
@@ -199,7 +215,7 @@ func DefaultDBContext(ctx context.Context) (*DB, error) {
 		return nil, err
 	}
 	defaultDB = db
-	return defaultDB, nil
+	return defaultDB.WithContext(ctx), nil
 }
 
 // SetDefaultDB installs a caller-managed database pool, primarily for tests.
@@ -238,6 +254,20 @@ func FromDBWithDriver(db *sql.DB, driverName string) *DB {
 	return &DB{sql: db, driverName: normalizeDatabaseDriver(driverName)}
 }
 
+// WithContext returns a DB handle that records queries in the request's debug
+// toolbar when the context belongs to a development request.
+func (db *DB) WithContext(ctx context.Context) *DB {
+	if db == nil {
+		return nil
+	}
+	scoped := *db
+	scoped.observer = nil
+	if ctx != nil {
+		scoped.observer = debugStatsFromContext(ctx)
+	}
+	return &scoped
+}
+
 func (db *DB) Close() error {
 	return db.sql.Close()
 }
@@ -254,6 +284,7 @@ func (db *DB) Table(table string) *QueryBuilder {
 		driverName:  db.driverName,
 		tablePrefix: db.tablePrefix,
 		tableName:   prefixedTable,
+		observer:    db.observer,
 	}
 	if !validSQLIdentifier(prefixedTable) {
 		builder.err = fmt.Errorf("invalid table name %q", table)
@@ -267,6 +298,7 @@ type QueryBuilder struct {
 	driverName     string
 	tablePrefix    string
 	tableName      string
+	observer       *debugRequestStats
 	err            error
 	selectCols     []string
 	joins          []joinClause
@@ -276,6 +308,12 @@ type QueryBuilder struct {
 	orderDirection string
 	limitValue     int
 	offsetValue    int
+}
+
+func (q *QueryBuilder) recordQuery(started time.Time, err error) {
+	if q.observer != nil {
+		q.observer.recordQuery(time.Since(started), err)
+	}
 }
 
 type joinClause struct {
@@ -427,11 +465,13 @@ func (q *QueryBuilder) selectSQL(countOnly bool) (string, []any, error) {
 }
 
 // Get executes a SELECT and returns rows as maps.
-func (q *QueryBuilder) Get() ([]map[string]any, error) {
+func (q *QueryBuilder) Get() (result []map[string]any, resultErr error) {
 	query, args, err := q.selectSQL(false)
 	if err != nil {
 		return nil, err
 	}
+	started := time.Now()
+	defer func() { q.recordQuery(started, resultErr) }()
 	rows, err := q.executor.Query(query, args...)
 	if err != nil {
 		return nil, err
@@ -443,7 +483,7 @@ func (q *QueryBuilder) Get() ([]map[string]any, error) {
 		return nil, err
 	}
 
-	result := make([]map[string]any, 0)
+	result = make([]map[string]any, 0)
 	for rows.Next() {
 		values := make([]any, len(columnNames))
 		pointers := make([]any, len(columnNames))
@@ -487,7 +527,10 @@ func (q *QueryBuilder) Paginate(page, perPage int) (*PageResult, error) {
 		return nil, err
 	}
 	var total int64
-	if err := q.executor.QueryRow(countSQL, args...).Scan(&total); err != nil {
+	started := time.Now()
+	err = q.executor.QueryRow(countSQL, args...).Scan(&total)
+	q.recordQuery(started, err)
+	if err != nil {
 		return nil, err
 	}
 
@@ -517,7 +560,10 @@ func (q *QueryBuilder) Insert(data map[string]any) (sql.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return q.executor.Exec(query, values...)
+	started := time.Now()
+	result, err := q.executor.Exec(query, values...)
+	q.recordQuery(started, err)
+	return result, err
 }
 
 func (q *QueryBuilder) InsertGetID(data map[string]any, primaryKey string) (int64, error) {
@@ -531,12 +577,17 @@ func (q *QueryBuilder) InsertGetID(data map[string]any, primaryKey string) (int6
 	if isPostgres(q.driverName) {
 		query += " RETURNING " + quoteSQLIdentifier(primaryKey, q.driverName)
 		var id int64
-		if err := q.executor.QueryRow(query, values...).Scan(&id); err != nil {
+		started := time.Now()
+		err := q.executor.QueryRow(query, values...).Scan(&id)
+		q.recordQuery(started, err)
+		if err != nil {
 			return 0, err
 		}
 		return id, nil
 	}
+	started := time.Now()
 	result, err := q.executor.Exec(query, values...)
+	q.recordQuery(started, err)
 	if err != nil {
 		return 0, err
 	}
@@ -614,7 +665,9 @@ func (q *QueryBuilder) Update(id any, primaryKey string, data map[string]any) (i
 		placeholder,
 	)
 	values = append(values, id)
+	started := time.Now()
 	result, err := q.executor.Exec(query, values...)
+	q.recordQuery(started, err)
 	if err != nil {
 		return 0, err
 	}
@@ -660,7 +713,9 @@ func (q *QueryBuilder) UpdateWhere(data map[string]any) (int64, error) {
 		strings.Join(assignments, ", "),
 		whereSQL,
 	)
+	started := time.Now()
 	result, err := q.executor.Exec(statement, values...)
+	q.recordQuery(started, err)
 	if err != nil {
 		return 0, err
 	}
@@ -679,7 +734,9 @@ func (q *QueryBuilder) DeleteWhere() (int64, error) {
 		quoteSQLIdentifier(q.tableName, q.driverName),
 		strings.Join(q.wheres, " AND "),
 	)
+	started := time.Now()
 	result, err := q.executor.Exec(statement, q.args...)
+	q.recordQuery(started, err)
 	if err != nil {
 		return 0, err
 	}
@@ -755,10 +812,12 @@ func (q *QueryBuilder) Delete(id any, primaryKey string) (int64, error) {
 	if !validSQLIdentifier(primaryKey) {
 		return 0, fmt.Errorf("invalid primary key %q", primaryKey)
 	}
+	started := time.Now()
 	result, err := q.executor.Exec(
 		fmt.Sprintf("DELETE FROM %s WHERE %s = %s", quoteSQLIdentifier(q.tableName, q.driverName), quoteSQLIdentifier(primaryKey, q.driverName), q.placeholder(1)),
 		id,
 	)
+	q.recordQuery(started, err)
 	if err != nil {
 		return 0, err
 	}

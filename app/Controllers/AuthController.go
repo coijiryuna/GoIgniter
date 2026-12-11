@@ -18,6 +18,28 @@ type AuthController struct {
 	OAuthProvider string
 }
 
+var registrationRequestRules = map[string]system.FieldRules{
+	"name": {
+		Label:     "Nama",
+		Required:  true,
+		MaxBytes:  255,
+		TrimSpace: true,
+	},
+	"email": {
+		Label:     "Email",
+		Required:  true,
+		Email:     true,
+		MaxBytes:  255,
+		TrimSpace: true,
+	},
+	"password": {
+		Label:    "Password",
+		Required: true,
+		MinBytes: 12,
+		MaxBytes: 72,
+	},
+}
+
 func (a *AuthController) ShowLogin() {
 	_ = a.RenderView("login.html", map[string]any{
 		"CSRFToken":          system.CSRFTokenFromRequest(a.Request),
@@ -32,16 +54,34 @@ func (a *AuthController) ShowLogin() {
 
 func (a *AuthController) ShowRegister() {
 	_ = a.RenderView("register.html", map[string]any{
-		"CSRFToken": system.CSRFTokenFromRequest(a.Request),
-		"Error":     registrationError(a.Request.URL.Query().Get("error")),
+		"CSRFToken":   system.CSRFTokenFromRequest(a.Request),
+		"Error":       registrationError(a.Request.URL.Query().Get("error")),
+		"Name":        "",
+		"Email":       "",
+		"FormError":   "",
+		"FieldErrors": map[string]string{},
 	})
 }
 
 func (a *AuthController) Register() {
+	validator := system.NewValidator()
+	values, err := validator.ValidateRequest(a.Request, registrationRequestRules)
+	if err != nil {
+		a.respondValidation(http.StatusBadRequest, system.ValidationErrors{
+			Form:   "Format permintaan tidak valid atau tidak didukung.",
+			Fields: map[string]string{},
+		}, nil)
+		return
+	}
+	if !validator.Passes() {
+		a.respondValidation(http.StatusUnprocessableEntity, validator.Result(), values)
+		return
+	}
+
 	user, verificationToken, err := a.service().Register(
-		a.Request.FormValue("name"),
-		a.Request.FormValue("email"),
-		a.Request.FormValue("password"),
+		values["name"],
+		values["email"],
+		values["password"],
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "email address") || strings.Contains(err.Error(), "password") || strings.Contains(err.Error(), "name") {
@@ -540,7 +580,10 @@ func (a *AuthController) service() *shield.Service {
 	if a.Service == nil {
 		a.Service = shield.NewService(shield.Config{}, nil)
 	}
-	return a.Service
+	if a.Request == nil {
+		return a.Service
+	}
+	return a.Service.WithContext(a.Request.Context())
 }
 
 func (a *AuthController) respond(status int, payload any, redirect string) {
@@ -549,6 +592,30 @@ func (a *AuthController) respond(status int, payload any, redirect string) {
 		return
 	}
 	_ = a.JSON(status, payload)
+}
+
+func (a *AuthController) respondValidation(status int, validation system.ValidationErrors, values map[string]string) {
+	if validation.Fields == nil {
+		validation.Fields = map[string]string{}
+	}
+	if a.acceptsHTML() {
+		a.Writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+		a.Writer.Header().Set("Cache-Control", "no-store")
+		a.Writer.WriteHeader(status)
+		if err := a.RenderView("register.html", map[string]any{
+			"CSRFToken":   system.CSRFTokenFromRequest(a.Request),
+			"Name":        values["name"],
+			"Email":       values["email"],
+			"FormError":   validation.Form,
+			"FieldErrors": validation.Fields,
+		}); err != nil {
+			slog.Error("register: failed to render validation response", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
+		}
+		return
+	}
+	if err := a.JSON(status, validation); err != nil {
+		slog.Error("register: failed to encode validation response", "request_id", system.RequestIDFromRequest(a.Request), "error", err)
+	}
 }
 
 func (a *AuthController) acceptsHTML() bool {

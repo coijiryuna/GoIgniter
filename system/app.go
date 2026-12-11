@@ -15,6 +15,7 @@ type App struct {
 	Router                *Router
 	Server                *http.Server
 	Logger                *slog.Logger
+	Debug                 bool
 	HealthEnabled         bool
 	Metrics               *HTTPMetrics
 	ShutdownTimeout       time.Duration
@@ -81,6 +82,7 @@ func (app *App) EnableMetrics() {
 }
 
 func (app *App) handler() http.Handler {
+	app.Router.SetErrorHandler(app.writeHTTPError)
 	mux := http.NewServeMux()
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("public"))))
 	if app.HealthEnabled {
@@ -91,10 +93,14 @@ func (app *App) handler() http.Handler {
 		mux.Handle(MetricsPath, app.Metrics.Handler())
 	}
 	mux.Handle("/", app.Router)
-	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	var handler http.Handler = http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		setSecurityHeaders(writer, request, "")
 		mux.ServeHTTP(writer, request)
 	})
+	handler = app.recoverPanics(handler)
+	if app.Debug {
+		handler = app.debugToolbar(handler)
+	}
 	return RequestLoggingMiddlewareWithMetrics(app.Logger, app.Metrics, handler)
 }
 

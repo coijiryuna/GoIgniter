@@ -186,7 +186,7 @@ func (p *ProfileController) currentUser() (int, *system.DB, map[string]any, bool
 		return 0, nil, nil, false
 	}
 
-	db, err := system.DefaultDB()
+	db, err := system.DefaultDBContext(p.Request.Context())
 	if err != nil {
 		slog.Error("profile: database unavailable", "request_id", system.RequestIDFromRequest(p.Request), "error", err)
 		_ = p.JSON(http.StatusInternalServerError, map[string]string{"error": "Layanan sementara tidak tersedia"})

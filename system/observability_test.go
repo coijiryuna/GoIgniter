@@ -119,3 +119,103 @@ func TestMetricsEndpointIsOptionalAndReportsBoundedMetrics(t *testing.T) {
 		t.Fatal("unknown methods should be grouped under OTHER")
 	}
 }
+
+func TestAppRecoversPanicsWithSafeProductionResponse(t *testing.T) {
+	var logOutput strings.Builder
+	app := NewApp()
+	app.Logger = slog.New(slog.NewJSONHandler(&logOutput, nil))
+	app.Router.Get("/panic", func(*BaseController) {
+		panic("private diagnostic detail")
+	})
+
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/panic", nil)
+	request.Header.Set("Accept", "application/json")
+	app.handler().ServeHTTP(response, request)
+
+	if response.Code != http.StatusInternalServerError {
+		t.Fatalf("panic response status = %d, want 500", response.Code)
+	}
+	if strings.Contains(response.Body.String(), "private diagnostic detail") ||
+		strings.Contains(response.Body.String(), "stack") {
+		t.Fatalf("production error response leaked diagnostics: %q", response.Body.String())
+	}
+	if !strings.Contains(response.Body.String(), `"request_id"`) ||
+		!strings.Contains(logOutput.String(), "private diagnostic detail") ||
+		!strings.Contains(logOutput.String(), "stack") {
+		t.Fatalf("panic should include request ID in response and diagnostics in logs: response=%q logs=%q", response.Body.String(), logOutput.String())
+	}
+}
+
+func TestAppIncludesPanicDiagnosticsOnlyInDebugMode(t *testing.T) {
+	app := NewApp()
+	app.Debug = true
+	app.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	app.Router.Get("/panic", func(*BaseController) {
+		panic("<diagnostic>")
+	})
+
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/panic", nil)
+	request.Header.Set("Accept", "application/json")
+	app.handler().ServeHTTP(response, request)
+
+	if response.Code != http.StatusInternalServerError ||
+		!strings.Contains(response.Body.String(), `\u003cdiagnostic\u003e`) ||
+		!strings.Contains(response.Body.String(), "stack") {
+		t.Fatalf("debug error response should include diagnostics: status=%d body=%q", response.Code, response.Body.String())
+	}
+}
+
+func TestAppUsesCentralizedErrorsForNotFoundAndMethodNotAllowed(t *testing.T) {
+	app := NewApp()
+	app.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	app.Router.Get("/known", func(*BaseController) {})
+	handler := app.handler()
+
+	notFound := httptest.NewRecorder()
+	handler.ServeHTTP(notFound, httptest.NewRequest(http.MethodGet, "/missing", nil))
+	if notFound.Code != http.StatusNotFound ||
+		notFound.Header().Get("Content-Type") != "text/html; charset=utf-8" ||
+		!strings.Contains(notFound.Body.String(), "404") {
+		t.Fatalf("unexpected centralized 404 response: status=%d headers=%v body=%q", notFound.Code, notFound.Header(), notFound.Body.String())
+	}
+
+	notAllowed := httptest.NewRecorder()
+	handler.ServeHTTP(notAllowed, httptest.NewRequest(http.MethodPost, "/known", nil))
+	if notAllowed.Code != http.StatusMethodNotAllowed ||
+		notAllowed.Header().Get("Allow") != "GET, HEAD, OPTIONS" {
+		t.Fatalf("unexpected centralized 405 response: status=%d headers=%v", notAllowed.Code, notAllowed.Header())
+	}
+
+	apiError := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/missing", nil)
+	request.Header.Set("Accept", "application/vnd.goigniter+json")
+	handler.ServeHTTP(apiError, request)
+	if apiError.Header().Get("Content-Type") != "application/json; charset=utf-8" {
+		t.Fatalf("JSON client should receive JSON errors, got %q", apiError.Header().Get("Content-Type"))
+	}
+
+	htmlError := httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodGet, "/missing", nil)
+	request.Header.Set("Accept", "application/json;q=0, text/html")
+	handler.ServeHTTP(htmlError, request)
+	if htmlError.Header().Get("Content-Type") != "text/html; charset=utf-8" {
+		t.Fatalf("client rejecting JSON should receive HTML errors, got %q", htmlError.Header().Get("Content-Type"))
+	}
+}
+
+func TestAppDoesNotWriteSecondResponseAfterPanic(t *testing.T) {
+	app := NewApp()
+	app.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	app.Router.Get("/panic", func(base *BaseController) {
+		_, _ = base.Writer.Write([]byte("already started"))
+		panic("after response started")
+	})
+
+	response := httptest.NewRecorder()
+	app.handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/panic", nil))
+	if response.Code != http.StatusOK || response.Body.String() != "already started" {
+		t.Fatalf("recovery must not append a second response: status=%d body=%q", response.Code, response.Body.String())
+	}
+}
